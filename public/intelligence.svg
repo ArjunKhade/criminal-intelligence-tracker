@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 570" fill="none">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.36" fill="#4cbdff" opacity=".78"/></pattern>
+<pattern id="fine" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" stroke="#3787d9" opacity=".21"/></pattern>
+<radialGradient id="sea"><stop stop-color="#006fff" stop-opacity=".36"/><stop offset="1" stop-color="#006fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="node"><stop stop-color="#b5fcff"/><stop offset=".24" stop-color="#00d5ff" stop-opacity=".9"/><stop offset="1" stop-color="#009dff" stop-opacity="0"/></radialGradient>
+<g id="city"><circle r="26" fill="url(#node)"/><circle r="12" stroke="#62d7ff" opacity=".72"/><circle r="4.5" fill="white"/></g>
+<g id="cross" stroke="#6eb7fa"><path d="M-5 0H5M0-5V5"/></g>
+</defs>
+<ellipse cx="310" cy="280" rx="315" ry="285" fill="url(#sea)"/>
+<g stroke="#4abafc" opacity=".3"><circle cx="305" cy="268" r="226"/><circle cx="305" cy="268" r="187" stroke-dasharray="3 8"/><circle cx="305" cy="268" r="155"/><circle cx="305" cy="268" r="114" stroke-dasharray="5 4"/><path d="M305 0V546M20 268H640" stroke-dasharray="3 6"/></g>
+<g opacity=".8"><use href="#cross" x="92" y="95"/><use href="#cross" x="535" y="95"/><use href="#cross" x="535" y="450"/><use href="#cross" x="92" y="450"/></g>
+<path fill="url(#dots)" stroke="#42b7ff" stroke-width=".85" d="M185 23 205 16 218 25 236 19 250 36 263 42 271 52 293 43 311 46 316 65 305 79 310 90 297 102 308 111 286 123 298 134 323 152 310 172 340 189 374 198 392 208 427 210 436 194 447 193 450 215 474 220 489 214 485 204 502 195 516 194 534 179 560 172 564 184 578 182 589 197 581 209 566 209 558 222 552 220 543 246 535 247 532 268 525 275 518 298 510 290 507 265 495 272 491 256 501 241 475 246 471 232 446 230 435 242 448 253 437 262 448 272 451 294 429 298 420 292 401 306 401 318 375 342 368 340 337 372 323 377 322 386 308 389 309 407 302 422 306 439 298 451 296 472 281 479 280 494 269 496 265 516 248 529 237 520 229 487 216 459 201 423 185 391 169 359 161 324 166 301 152 288 148 306 131 305 107 285 105 279 122 281 112 272 98 272 86 254 111 251 130 253 138 243 127 234 114 235 103 214 94 210 104 193 127 197 139 185 160 175 166 159 183 149 187 127 199 116 199 104 187 97 190 84 179 72 188 62 170 47 177 35Z"/>
+<g stroke="#56ddff" stroke-width="1.5"><path d="M168 330Q132 204 238 154Q355 173 428 281Q338 243 276 356L244 438Q176 407 168 330Z"/><path stroke-dasharray="5 5" d="M168 330Q233 293 276 356Q292 242 238 154M244 438Q368 407 428 281M428 281Q463 219 517 225M238 154L207 89"/></g>
+<use href="#city" x="168" y="330"/><use href="#city" x="238" y="154"/><use href="#city" x="276" y="356"/><use href="#city" x="244" y="438"/><use href="#city" x="428" y="281"/>
+<circle cx="517" cy="225" r="3" fill="white"/><circle cx="207" cy="89" r="3" fill="white"/>
+<g stroke="#45dafa" opacity=".8"><path d="M238 154 272 120H362M168 330 136 362H55M428 281 459 312H552M244 438 272 466H376"/></g>
+<g font-family="monospace" letter-spacing="1.5" font-size="12" fill="#c5eeff"><text x="292" y="113">NEW DELHI</text><text x="56" y="354">MUMBAI</text><text x="477" y="304">KOLKATA</text><text x="286" y="459">BENGALURU</text></g>
+</svg>

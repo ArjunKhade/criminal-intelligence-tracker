@@ -1,0 +1,314 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbar } from '@angular/material/toolbar';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDialog } from '@angular/material/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, timer } from 'rxjs';
+import { Action, APP_CONSTANTS } from './core/policy';
+import { Store } from './core/store';
+import { Icon, ThemeToggle, ThemeService } from './shared/ui';
+import { Alerts } from './shared/alerts';
+const nav: [Action, string, string, string][] = [
+  ['dashboard', 'Dashboard', 'layout-dashboard', 'डैशबोर्ड'],
+  ['criminals', 'Subject registry', 'users-round', 'रजिस्टर'],
+  ['map', 'Tactical map', 'map', 'नक्शा'],
+  ['analytics', 'Intelligence', 'chart-no-axes-combined', 'विश्लेषण'],
+  ['geofences', 'Geofences', 'radar', 'परिधि'],
+  ['cases', 'FIR & cases', 'folder-open', 'प्रकरण'],
+  ['approvals', 'Approvals', 'clipboard-check', 'अनुमोदन'],
+  ['audit-log', 'Audit log', 'scroll-text', 'लेखा परीक्षा'],
+  ['admin/users', 'Officers', 'user-round-cog', 'अधिकारी'],
+];
+@Component({
+  imports: [
+    MatSidenavModule,
+    MatToolbar,
+    MatMenuModule,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Icon,
+    Alerts,
+    ThemeToggle,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: ` @if (s.valid()) {
+    <mat-sidenav-container>
+      <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()">
+        <div class="nav">
+          <div class="brand"><img src="mark.svg" alt="" />{{ cfg.name }}</div>
+          @for (item of links(); track item[0]) {
+            @if (
+              item[0] === 'dashboard' ||
+              item[0] === 'approvals' ||
+              (item[0] === 'audit-log' && !s.can('approvals'))
+            ) {
+              <small>{{ item[0] === 'dashboard' ? 'OPERATIONS' : 'GOVERNANCE' }}</small>
+            }
+            <a
+              [routerLink]="'/' + item[0]"
+              routerLinkActive="current"
+              (click)="mobile() && drawer.close()"
+              ><i [ico]="item[2]"></i>{{ t.hindi() ? item[3] : item[1] }}
+              @if (item[0] === 'approvals' && s.pending().length) {
+                <span>{{ s.pending().length }}</span>
+              }
+            </a>
+          }
+          <div class="posting">
+            <div>{{ u().rank }} · {{ u().name }}</div>
+            <div class="mono">{{ u().pisNumber }}</div>
+            {{ u().jurisdiction.scopeLevel }} · {{ scope() }}
+          </div>
+        </div></mat-sidenav
+      >
+      <mat-sidenav-content>
+        <mat-toolbar class="no-print"
+          ><button aria-label="Menu" class="icon" (click)="drawer.toggle()">
+            <i ico="menu"></i>
+          </button>
+          <h3 class="grow">{{ page() }}</h3>
+          <small class="mono desktop">{{ clock() }} IST</small>
+          <span class="pill WARNING desktop">RESTRICTED</span>
+          <button class="link desktop" aria-label="Language" (click)="t.hindi.set(!t.hindi())">
+            {{ t.hindi() ? 'EN' : 'हिं' }}
+          </button>
+          <theme-toggle />
+          <button class="icon bell" aria-label="Alerts" [matMenuTriggerFor]="notifications">
+            <i ico="bell"></i>
+            @if (s.unread().length) {
+              <b>{{ s.unread().length }}</b>
+            }
+          </button>
+          <button class="avatar" aria-label="Officer profile" [matMenuTriggerFor]="profile">
+            {{ u().name[0] }}
+          </button>
+        </mat-toolbar>
+        <mat-menu #notifications
+          ><div class="menu"><alert-list /></div
+        ></mat-menu>
+        <mat-menu #profile
+          ><div class="menu stack">
+            <strong>{{ u().name }} · {{ u().rank }}</strong
+            ><small
+              >{{ u().unit }} · {{ scope() }}<br />{{ u().clearanceLevel }} ·
+              {{ u().pisNumber }}</small
+            >
+            @if (s.can('post') || u().role === 'dgp_igp') {
+              <label
+                >District filter<select
+                  [value]="s.filter()"
+                  (click)="$event.stopPropagation()"
+                  (change)="change($event)"
+                >
+                  <option value="">Whole posting</option>
+                  @for (d of districts(); track d) {
+                    <option>{{ d }}</option>
+                  }
+                </select></label
+              >
+            }
+            <button (click)="s.logout()"><i ico="log-out"></i>Log out</button>
+          </div></mat-menu
+        >
+        <div class="banner mono">{{ cfg.banner }}</div>
+        <main><router-outlet /></main> </mat-sidenav-content
+    ></mat-sidenav-container>
+  }`,
+  styles: `
+    mat-sidenav-container {
+      height: 100dvh;
+      background: var(--app);
+      color: var(--ink);
+    }
+    mat-sidenav {
+      width: 232px;
+      border-radius: 0;
+      background: #091d38;
+      color: #edf6ff;
+      border: none;
+    }
+    .nav {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      padding: 24px 14px 16px;
+    }
+    .brand {
+      font-size: 23px;
+      padding-left: 10px;
+      margin-bottom: 16px;
+    }
+    .nav small {
+      font-size: 10px;
+      color: #8ca7c9;
+      font-weight: 650;
+      letter-spacing: 1.65px;
+      margin: 20px 14px 12px;
+    }
+    .nav a {
+      display: flex;
+      gap: 13px;
+      color: #b8cbe3;
+      padding: 12px 14px;
+      align-items: center;
+      font-size: 13px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      text-decoration: none;
+    }
+    .nav a:hover {
+      background: #143057;
+    }
+    .nav .current {
+      background: #175dde;
+      color: white;
+    }
+    .nav a span {
+      margin-left: auto;
+      background: #ffffff25;
+      padding: 0 7px;
+      border-radius: 6px;
+    }
+    .posting {
+      margin-top: auto;
+      border-top: 1px solid #ffffff24;
+      padding: 18px 12px 0;
+      font-size: 12px;
+      color: #acc1dd;
+    }
+    .posting div:first-child {
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .posting .mono {
+      margin: 4px 0;
+    }
+    mat-toolbar {
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0 24px;
+      gap: 14px;
+      height: 66px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .avatar {
+      padding: 0;
+    }
+    .menu {
+      padding: 12px 18px;
+      min-width: 240px;
+      max-height: 70vh;
+    }
+    .bell {
+      position: relative;
+    }
+    .bell b {
+      position: absolute;
+      top: -1px;
+      right: -3px;
+      font-size: 10px;
+      background: #cd2940;
+      color: white;
+      padding: 2px 5px;
+      border-radius: 12px;
+    }
+    main {
+      padding: 22px 26px 48px;
+      max-width: 1700px;
+      margin: auto;
+    }
+    .banner {
+      font-size: 10px;
+      text-align: center;
+      color: var(--muted);
+      letter-spacing: 0.65px;
+      padding: 6px 8px 0;
+    }
+    @media (max-width: 900px) {
+      mat-toolbar {
+        gap: 5px;
+        padding: 0 12px;
+        height: 57px;
+      }
+      main {
+        padding: 14px 12px 32px;
+      }
+      .banner {
+        font-size: 8px;
+      }
+    }
+  `,
+})
+export class Shell {
+  s = inject(Store);
+  cfg = APP_CONSTANTS;
+  u = this.s.user;
+  t = inject(ThemeService);
+  router = inject(Router);
+  dialogs = inject(MatDialog);
+  mobile = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 980px)')
+      .pipe(map((r) => r.matches)),
+    { initialValue: innerWidth <= 980 },
+  );
+  url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  links = computed(() => nav.filter((i) => this.s.can(i[0])));
+  page = computed(
+    () => nav.find((i) => this.url().startsWith('/' + i[0]))?.[this.t.hindi() ? 3 : 1],
+  );
+  districts = computed(() => [...new Set(this.s.base().map((c) => c.homeJurisdiction.district))]);
+  scope = computed(() => {
+    const j = this.u().jurisdiction;
+    return (
+      this.s.filter() ||
+      {
+        National: 'All India',
+        District: j.district,
+        Circle: j.subDivision,
+        Station: j.policeStationCode,
+        Zone: j.zone,
+        State: j.state,
+        Cell: j.state,
+      }[j.scopeLevel]
+    );
+  });
+  clock = toSignal(
+    timer(0, 1000).pipe(
+      map(() =>
+        new Date().toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+          timeZone: 'Asia/Kolkata',
+        }),
+      ),
+    ),
+  );
+  change(e: Event) {
+    this.s.filter.set((e.target as HTMLSelectElement).value);
+    this.router.navigateByUrl('/dashboard');
+  }
+  ngOnDestroy() {
+    this.dialogs.closeAll();
+  }
+}

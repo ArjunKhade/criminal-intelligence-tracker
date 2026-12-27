@@ -1,0 +1,340 @@
+.gate {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 48% 1fr;
+  background: var(--surface);
+}
+.intro {
+  background:
+    radial-gradient(ellipse at 50% 42%, #0d3161, transparent 75%),
+    linear-gradient(150deg, #071931, #051328);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(34px, 6vh, 80px) 10%;
+  color: white;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.intro:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(#73b5ff0c 1px, transparent 1px),
+    linear-gradient(90deg, #73b5ff0c 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(transparent, #000 25%, #000 68%, transparent);
+  z-index: -1;
+}
+.brand {
+  font-size: 30px;
+}
+.brand img {
+  width: 42px;
+}
+.brand small {
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  line-height: 1.55;
+  color: #afc7df;
+  font-weight: 600;
+}
+.divider {
+  height: 31px;
+  border-left: 1px solid #446184;
+  margin: 0 6px;
+}
+.visual {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  margin: 6px -13%;
+}
+.visual img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px #087cff40);
+}
+.eyebrow,
+.stamp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #6edbff;
+  font:
+    500 12px 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 1.6px;
+}
+.eyebrow span {
+  width: 30px;
+  height: 2px;
+  background: #5bdcff;
+}
+h1 {
+  font-size: clamp(30px, 3.05vw, 56px);
+  line-height: 1.15;
+  letter-spacing: -1.6px;
+  margin: 15px 0 30px;
+}
+.stamp {
+  font-size: 10px;
+  color: #b3cbe5;
+  letter-spacing: 1px;
+  animation: breathe 6s infinite;
+}
+.stamp i {
+  font-size: 14px;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.67;
+  }
+}
+.entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px clamp(24px, 3vw, 58px);
+  gap: 26px;
+}
+header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+}
+.online {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10.5px;
+  letter-spacing: 1.3px;
+  color: var(--muted);
+}
+.online b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #12b584;
+  box-shadow: 0 0 0 4px #14b8851a;
+}
+theme-toggle {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.box {
+  margin: auto;
+  width: min(100%, 440px);
+}
+h2 {
+  font-size: 34px;
+  letter-spacing: -1.2px;
+  margin: 0 0 7px;
+}
+p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 15px;
+}
+form {
+  display: grid;
+  gap: 19px;
+  margin-top: 31px;
+}
+.input {
+  border: 1px solid var(--field);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 15px;
+  color: var(--muted);
+  box-shadow: 0 2px 3px #07172c04;
+}
+.input:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.input input {
+  border: none;
+  outline: none;
+  background: transparent;
+  height: 48px;
+  font-size: 14px;
+}
+label {
+  font-size: 13px;
+  gap: 9px;
+}
+.otp {
+  font-weight: 450;
+  color: var(--muted);
+  margin-top: -3px;
+}
+.enter {
+  font-size: 13px;
+  letter-spacing: 1.25px;
+  height: 49px;
+  box-shadow: 0 4px 9px #1960e321;
+}
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 32px 0 12px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.rule:before,
+.rule:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.hint {
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.hint strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0 9px;
+}
+.roles button {
+  font-weight: 560;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 78px;
+  border-radius: 10px;
+  padding: 8px 2px;
+  background: var(--app);
+  border: 1px solid var(--line);
+}
+.roles i {
+  font-size: 22px;
+  color: var(--blue);
+}
+.roles button:is(:hover, .selected) {
+  background: var(--tint);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.more {
+  display: flex;
+  margin: auto;
+  font-size: 12px;
+}
+.more i {
+  font-size: 14px;
+}
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    500 10px 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.35px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+footer i {
+  font-size: 16px;
+  color: var(--amber);
+}
+@media (max-width: 900px) {
+  .gate {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    padding: 22px 6%;
+  }
+  .visual,
+  .hero,
+  .divider,
+  .brand small {
+    display: none;
+  }
+  .brand {
+    font-size: 23px;
+  }
+  .brand img {
+    width: 30px;
+  }
+  .entry {
+    padding: 26px 6% 20px;
+    gap: 18px;
+  }
+  header {
+    position: absolute;
+    top: 19px;
+    right: 6%;
+    width: auto;
+    color: white;
+  }
+  .online {
+    display: none;
+  }
+  theme-toggle {
+    background: var(--surface);
+  }
+  h2 {
+    font-size: 28px;
+  }
+  form {
+    gap: 14px;
+    margin-top: 22px;
+  }
+  .rule {
+    margin-top: 24px;
+  }
+  .roles {
+    margin-top: 14px;
+    gap: 7px;
+  }
+  .roles button {
+    font-size: 11px;
+    min-height: 64px;
+  }
+  .hint {
+    font-size: 12px;
+  }
+  footer {
+    font-size: 9px;
+  }
+  .gate {
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (max-height: 800px) and (min-width: 901px) {
+  .entry {
+    gap: 8px;
+    padding-block: 15px;
+  }
+  form {
+    gap: 14px;
+    margin-top: 22px;
+  }
+  .rule {
+    margin: 21px 0 9px;
+  }
+  .roles button {
+    min-height: 62px;
+  }
+  .roles {
+    margin: 12px 0 4px;
+  }
+}

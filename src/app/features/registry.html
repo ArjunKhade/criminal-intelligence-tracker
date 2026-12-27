@@ -1,0 +1,186 @@
+<div class="stack">
+  <header class="between">
+    <h1>
+      Subject registry <small>{{ filtered().length }} records</small>
+    </h1>
+    <div class="row">
+      @if (selected.selected.length) {
+        <a class="btn" routerLink="/map" [queryParams]="{ targetIds: selected.selected.join(',') }"
+          >Compare on Tactical Map ({{ selected.selected.length }})</a
+        >
+      }
+      @if (s.can('register')) {
+        <button class="primary" (click)="ops.edit()">
+          <i ico="plus"></i>{{ s.io() ? 'Draft subject' : 'Register subject' }}
+        </button>
+      }
+    </div>
+  </header>
+  <form [formGroup]="form" class="panel stack filters" (input)="page.set(0)" (change)="page.set(0)">
+    <div class="between">
+      <div class="search grow">
+        <i ico="search"></i
+        ><input
+          #search
+          aria-label="Search subjects"
+          placeholder="Search alias, name, ID or FIR  /"
+          formControlName="search"
+        />
+      </div>
+      @if (!mobile()?.matches) {
+        <button type="button" [matMenuTriggerFor]="cols"><i ico="columns-3"></i>Columns</button>
+      }
+      <mat-menu #cols>
+        @for (col of columns.slice(1, -1); track col) {
+          <label class="row column" (click)="$event.stopPropagation()"
+            ><input type="checkbox" [checked]="shown().includes(col)" (change)="toggle(col)" />{{
+              col
+            }}</label
+          >
+        }
+      </mat-menu>
+      <button type="button" class="link" (click)="clear()">Clear filters</button>
+    </div>
+    @for (row of choices(); track $index) {
+      <div class="row">
+        @for (f of row; track f.key) {
+          <label
+            >{{ f.key
+            }}<select [formControlName]="f.key">
+              <option value="">All</option>
+              @for (v of f.values; track v) {
+                <option>{{ v }}</option>
+              }
+            </select></label
+          >
+        }
+      </div>
+    }
+  </form>
+  @if (!filtered().length) {
+    <div class="panel empty">No matching subjects</div>
+  } @else if (mobile()?.matches) {
+    @for (c of filtered(); track c.id) {
+      <article class="panel stack card">
+        <header>
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: c }" /><ng-container
+            *ngTemplateOutlet="buttons; context: { $implicit: c }"
+          />
+        </header>
+        <div class="row">
+          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span
+          ><span class="pill">{{ c.status }}</span
+          ><span class="pill">{{ c.warrantStatus }}</span>
+        </div>
+        <div class="between">
+          <small>{{ c.category }}</small
+          ><small>{{
+            s.open(c) ? c.history[0].city + ' · ' + (c.lastSeen | ago) : 'Restricted'
+          }}</small>
+        </div>
+      </article>
+    }
+  } @else {
+    <div class="panel records">
+      <div class="scroll">
+        <table mat-table [dataSource]="rows()" matSort (matSortChange)="sort.set($event)">
+          @for (col of columns; track col) {
+            <ng-container [matColumnDef]="col"
+              ><th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="col === 'Actions'">
+                {{ col }}
+              </th>
+              <td mat-cell *matCellDef="let c">
+                @switch (col) {
+                  @case ('Subject') {
+                    <ng-container *ngTemplateOutlet="identity; context: { $implicit: c }" />
+                  }
+                  @case ('Category') {
+                    {{ c.category }}
+                  }
+                  @case ('Threat') {
+                    <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+                  }
+                  @case ('Status') {
+                    <span class="pill">{{ c.status }}</span>
+                  }
+                  @case ('Warrant') {
+                    <span class="pill WARNING">{{ c.warrantStatus }}</span>
+                  }
+                  @case ('FIRs') {
+                    {{ s.open(c) ? c.linkedFirNumbers.length : '—' }}
+                  }
+                  @case ('Last seen') {
+                    @if (s.open(c)) {
+                      {{ c.history[0].city }}<br /><small>{{ c.lastSeen | ago }}</small>
+                    } @else {
+                      Restricted
+                    }
+                  }
+                  @case ('Actions') {
+                    <ng-container *ngTemplateOutlet="buttons; context: { $implicit: c }" />
+                  }
+                }</td
+            ></ng-container>
+          }
+          <tr mat-header-row *matHeaderRowDef="shown()"></tr>
+          <tr mat-row *matRowDef="let row; columns: shown()"></tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="filtered().length"
+        [pageIndex]="page()"
+        [pageSize]="size()"
+        [pageSizeOptions]="[5, 10, 25]"
+        (page)="page.set($event.pageIndex); size.set($event.pageSize)"
+      />
+    </div>
+  }
+</div>
+<ng-template #identity let-c
+  ><div class="row identity">
+    @if (s.can('compare') && s.open(c)) {
+      <input
+        type="checkbox"
+        [attr.aria-label]="'Compare ' + c.alias"
+        [checked]="selected.isSelected(c.id)"
+        (change)="select(c.id)"
+      />
+    }
+    <span
+      class="avatar"
+      [style.background]="'hsl(' + ((c.alias.charCodeAt(0) * 19) % 360) + ' 70% 90%)'"
+      style="color: #172944"
+      >{{ s.open(c) ? c.fullName[0] + (c.fullName.split(' ')[1]?.[0] || '') : '••' }}</span
+    >
+    <div class="who">
+      <a [routerLink]="['/criminals', c.id]">{{ c.alias }}</a
+      ><small>{{ s.open(c) ? c.fullName : 'Restricted record' }}</small>
+    </div>
+  </div></ng-template
+>
+<ng-template #buttons let-c
+  ><div class="actions">
+    @if (s.open(c)) {
+      <a title="Track on Map" class="icon" routerLink="/map" [queryParams]="{ targetIds: c.id }"
+        ><i ico="map"></i
+      ></a>
+      @if (s.can('sight', c)) {
+        <button class="icon" title="Log Next Sighting" (click)="ops.sight(c)">
+          <i ico="map-pin-plus"></i>
+        </button>
+      }
+      @if (s.can('link', c)) {
+        <button class="icon" title="Link Gang Associate" (click)="ops.link(c)">
+          <i ico="network"></i>
+        </button>
+      }
+      @if (s.can('edit', c)) {
+        <button class="icon" title="Edit Dossier" (click)="ops.edit(c)">
+          <i ico="pencil"></i>
+        </button>
+      }
+    }
+    <a class="icon" title="Open Full Dossier" [routerLink]="['/criminals', c.id]"
+      ><i [ico]="s.open(c) ? 'id-card' : 'lock-keyhole'"></i
+    ></a></div
+></ng-template>

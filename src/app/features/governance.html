@@ -1,0 +1,176 @@
+<div class="stack">
+  @switch (page) {
+    @case ('approvals') {
+      <header class="between">
+        <h1>Approval queue</h1>
+        @if (s.can('access')) {
+          <button (click)="access()">Request restricted access</button>
+        }
+      </header>
+      <div class="row">
+        <span class="pill WARNING">{{ s.pending().length }} pending</span
+        ><small>Each decision requires a different authorized officer.</small>
+      </div>
+      @for (r of s.requests(); track r.id) {
+        <article class="panel stack">
+          <div class="between">
+            <h3>{{ r.requestType.replaceAll('_', ' ') }} · {{ r.subjectId }}</h3>
+            <span
+              [class]="
+                'pill ' +
+                (r.status === 'PENDING'
+                  ? 'WARNING'
+                  : r.status === 'APPROVED'
+                    ? 'success'
+                    : 'danger')
+              "
+              >{{ r.status }}</span
+            >
+          </div>
+          <div>
+            {{ r.justification }}
+            @if (r.value) {
+              <strong> · {{ r.value }}</strong>
+            }
+            @if (r.draft) {
+              <strong>
+                · {{ r.draft.alias }} · {{ r.draft.category }} · {{ r.draft.threatLevel }}</strong
+              >
+            }
+          </div>
+          <small
+            >{{ r.requestedBy }} · {{ r.createdAt | ist }} · Routed to
+            {{ labels[roles.indexOf(r.approverRole)] }}</small
+          >
+          @if (canCheck(s.user(), r)) {
+            <div class="row">
+              <button class="primary" (click)="decision(r, true)">Approve</button
+              ><button class="danger" (click)="decision(r, false)">Reject</button>
+            </div>
+          }
+          @if (r.decidedBy) {
+            <p>{{ r.decidedBy }} · {{ r.decisionNotes }}</p>
+          }
+        </article>
+      } @empty {
+        <div class="panel empty">No requests</div>
+      }
+    }
+    @case ('cases') {
+      <header class="between">
+        <h1>FIR & cases</h1>
+        @if (s.can('fir')) {
+          <button class="primary" (click)="editCase()">Register FIR</button>
+        }
+      </header>
+      <div [formGroup]="form" class="row filters panel">
+        <label>FIR number<input formControlName="search" /></label
+        ><label>Police station<input formControlName="station" /></label
+        ><label
+          >Case status<select formControlName="status">
+            <option value="">All</option>
+            @for (o of caseStatuses; track o) {
+              <option>{{ o }}</option>
+            }
+          </select></label
+        ><label>Next hearing<input type="date" formControlName="from" /></label>
+      </div>
+      <div class="grid">
+        @for (c of cases(); track c.firNumber) {
+          <article class="panel stack">
+            <div class="between">
+              <h3>{{ c.firNumber }}</h3>
+              <span class="pill">{{ c.status }}</span>
+            </div>
+            <small
+              >{{ c.policeStation }} · {{ c.district }} · {{ c.state }} ·
+              {{ c.registeredDate }}</small
+            >
+            <p>{{ c.summary }}</p>
+            <p>{{ c.courtName }} · Next hearing {{ c.nextHearingDate }}</p>
+            <small
+              >IO {{ c.investigatingOfficerId }}
+              @for (l of c.sections; track $index) {
+                · {{ l.code }} §{{ l.section }} {{ l.legacyIpc ? '· IPC ' + l.legacyIpc : '' }}
+              }
+            </small>
+            <div class="row">
+              @for (id of c.accusedIds; track id) {
+                <a class="pill" [routerLink]="['/criminals', id]">{{ s.find(id)?.alias }} ↗</a>
+              }
+              @if (s.can('fir')) {
+                <button class="link" (click)="editCase(c)">Edit FIR</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="empty">No matching FIRs</p>
+        }
+      </div>
+    }
+    @case ('audit-log') {
+      <header class="between">
+        <h1>Audit log</h1>
+        <div class="row">
+          <span [class]="s.integrity() ? 'pill success' : 'pill danger'">{{
+            s.integrity() ? 'Chain verified' : 'Chain mismatch'
+          }}</span
+          ><button class="primary" (click)="exports.audit(audit())">Export CSV</button>
+        </div>
+      </header>
+      <div [formGroup]="form" class="row filters panel">
+        <label>Search<input formControlName="search" /></label
+        ><label>Action<input formControlName="action" /></label
+        ><label>Officer / PIS<input formControlName="badge" /></label
+        ><label>Station / district<input formControlName="station" /></label
+        ><label>From<input type="date" formControlName="from" /></label
+        ><label>To<input type="date" formControlName="to" /></label>
+      </div>
+      <section class="panel audit">
+        <div class="line head">
+          <span>Timestamp · IST</span><span>Officer</span><span>Action</span><span>Details</span
+          ><span>Hash chain</span>
+        </div>
+        @for (a of audit(); track $index) {
+          <div class="line item">
+            <span>{{ a.timestamp | ist }}</span
+            ><span>{{ a.pisNumber }}<br />{{ a.stationCode }}</span
+            ><b>{{ a.action }}</b
+            ><span
+              >{{ a.details }}<br /><small>{{ a.reason }}</small></span
+            ><span class="mono">{{ a.prevHash }} → {{ a.entryHash }}</span>
+          </div>
+        } @empty {
+          <p class="empty">No matching entries</p>
+        }
+      </section>
+    }
+    @case ('admin/users') {
+      <h1>Officer postings</h1>
+      <div class="grid">
+        @for (o of s.officers(); track o.id) {
+          <article class="panel stack">
+            <div class="between">
+              <h3>{{ o.rank }} · {{ o.name }}</h3>
+              <span [class]="o.active ? 'pill success' : 'pill danger'">{{
+                o.active ? 'Active' : 'Suspended'
+              }}</span>
+            </div>
+            <p>{{ o.pisNumber }} · {{ o.unit }} · {{ o.role }}</p>
+            <small
+              >{{ o.clearanceLevel }} · {{ o.jurisdiction.scopeLevel }} ·
+              {{ o.jurisdiction.state }} · {{ o.jurisdiction.district }} ·
+              {{ o.jurisdiction.policeStationCode }}</small
+            >
+            @if (s.can('post') && o.id !== s.user().id) {
+              <div class="row">
+                <button (click)="posting(o)">Edit posting</button
+                ><button class="danger" (click)="revoke(o)">Revoke session</button>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</div>

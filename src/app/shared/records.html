@@ -1,0 +1,159 @@
+@let c = subject();
+@switch (kind()) {
+  @case ('Timeline') {
+    <h3>Surveillance timeline</h3>
+    @for (p of c.history; track p.id) {
+      <div class="item">
+        <div class="between">
+          <strong>{{ p.city }} · {{ p.district }}</strong
+          ><small>{{ p.timestamp | ago }}</small>
+        </div>
+        <p>{{ p.activity }}</p>
+        <div class="row">
+          <span class="pill">{{ p.source }}</span
+          ><span class="pill success">{{ p.confidence }}%</span>
+          @if (p.legalRefNumber) {
+            <span class="pill">{{ p.legalRefNumber }}</span>
+          }
+          @if (dwell(p, c.history[$index + 1]); as h) {
+            <span class="pill WARNING">Dwell {{ h.toFixed(1) }} h</span>
+          }
+        </div>
+        <small
+          >{{ p.timestamp | ist }} IST · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
+          {{ p.vehiclePlate }}</small
+        >
+      </div>
+    }
+  }
+  @case ('Network') {
+    <div class="between">
+      <h3>Known associates ({{ links().length }})</h3>
+      @if (s.can('link', c)) {
+        <button class="link" (click)="ops.link(c)"><i ico="plus"></i>Add</button>
+      }
+    </div>
+    @for (l of links(); track l.associateId) {
+      <div class="item">
+        <div class="between">
+          <div class="row">
+            <span class="avatar">{{ l.alias.slice(0, 2) }}</span>
+            @if (s.find(l.associateId); as a) {
+              <a [routerLink]="['/criminals', a.id]"
+                >{{ a.alias }}<br /><small>{{ a.fullName }}</small></a
+              ><span [class]="'pill ' + a.threatLevel">{{ a.threatLevel }}</span>
+            } @else {
+              <b>{{ l.alias }}</b>
+            }
+          </div>
+          @if (s.can('link', c)) {
+            <button class="icon" title="Unlink" (click)="ops.unlink(c, l)">
+              <i ico="link-2-off"></i>
+            </button>
+          }
+        </div>
+        <small>{{ l.role }} · {{ l.classification }}</small
+        >{{ l.notes }}
+      </div>
+    } @empty {
+      <p class="empty">No visible associates</p>
+    }
+  }
+  @case ('Case diary') {
+    <h3>Case diary · BNSS §192</h3>
+    @if (s.can('diary', c) || s.can('review', c)) {
+      <form class="stack entry" [formGroup]="note" (ngSubmit)="append()">
+        <textarea
+          formControlName="content"
+          aria-label="Diary entry"
+          placeholder="Append a synthetic note…"
+          rows="3"
+        ></textarea>
+        @if (!s.field()) {
+          <select aria-label="Diary FIR" formControlName="fir">
+            <option value="">No FIR selected</option>
+            @for (f of c.linkedFirNumbers; track f) {
+              <option>{{ f }}</option>
+            }
+          </select>
+          <select aria-label="Amendment" formControlName="replaces">
+            <option value="">New entry</option>
+            @for (e of diary(); track e.entryNumber) {
+              <option [value]="e.entryNumber">Amend {{ e.entryNumber }}</option>
+            }
+          </select>
+        }
+        <div class="between">
+          <label class="row"
+            ><input type="checkbox" formControlName="confidential" />Confidential</label
+          >
+          <button class="primary" [disabled]="note.invalid">
+            {{ s.can('review') ? 'Add remark' : 'Append note' }}
+          </button>
+        </div>
+      </form>
+    }
+    @for (e of diary(); track e.entryNumber) {
+      @if (!s.field() || e.authorBadge === s.user().pisNumber) {
+        <div class="item">
+          <small
+            >{{ e.entryNumber }} · {{ e.tags.join() }}
+            {{ e.isConfidential ? '· Confidential' : '' }}
+            {{ e.replacesEntryId ? '· Amends ' + e.replacesEntryId : '' }}</small
+          >
+          <p>{{ e.content }}</p>
+          <small>{{ e.authorRank }} {{ e.authorName }} · {{ e.createdAt | ist }}</small>
+        </div>
+      }
+    }
+  }
+  @case ('Evidence') {
+    <div class="between">
+      <h3>Evidence vault</h3>
+      @if (s.can('upload', c)) {
+        <button class="link" (click)="upload()">
+          <i ico="upload"></i>{{ s.field() ? 'Add draft' : 'Upload' }}
+        </button>
+      }
+    </div>
+    @if (!s.field()) {
+      @for (e of vault(); track e.id) {
+        <section class="item">
+          <strong>{{ e.fileName }} {{ e.tags.join() }}</strong
+          ><small
+            >{{ e.fileSize }} bytes · {{ e.mimeType }} · {{ e.uploadedAt | ist }} ·
+            {{ e.uploadedBy }}</small
+          >
+          <p>{{ e.description }}</p>
+          <small
+            >Memo {{ e.seizureMemoNo }} · Locker {{ e.malkhanaLockerId || '—' }} · BSA §63
+            {{ e.bsaSection63CertAttached ? 'attached' : 'pending' }}</small
+          >
+          <span class="hash">SHA-256 {{ e.sha256Hash }}</span>
+          <details>
+            <summary>Chain of custody ({{ e.custodyChain.length }})</summary>
+            @for (a of e.custodyChain; track $index) {
+              <p class="event">
+                {{ a.fromOfficer }} → {{ a.toOfficer }}<br /><small
+                  >{{ a.purpose }} · {{ a.timestamp | ist }} · Seal
+                  {{ a.sealIntact ? 'intact' : 'broken' }}</small
+                >
+              </p>
+            }
+          </details>
+          <div class="row">
+            <button (click)="verify(e)">Verify</button>
+            @if (s.can('upload', c)) {
+              <button (click)="handoff(e)">Handoff</button>
+            }
+            @if (s.can('purge', c)) {
+              <button class="danger" (click)="purge(e)">Request deletion</button>
+            }
+          </div>
+        </section>
+      } @empty {
+        <p class="empty">No evidence registered</p>
+      }
+    }
+  }
+}

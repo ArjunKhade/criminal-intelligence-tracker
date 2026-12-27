@@ -1,0 +1,53 @@
+# Angular, TypeScript and Node (keep package-lock.json tracked)
+node_modules/
+/.angular/
+/dist/
+/out-tsc/
+/bazel-out/
+/tmp/
+*.tsbuildinfo
+.sass-cache/
+.eslintcache
+.npm/
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+/src/environments/environment.local.ts
+
+# Vitest and Playwright artifacts
+/coverage/
+/.nyc_output/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+__screenshots__/
+
+# IDEs and editors
+.vscode/
+.history/
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# System files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local reference image, separate from the application assets
+/prompt result.png
