@@ -1,3 +1,4 @@
+import { Language, TranslatePipe } from '../core/language';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -52,11 +53,13 @@ interface Detail {
   rows: { id: string; point?: SightingPoint }[];
 }
 @Component({
-  imports: [Icon, RouterLink, Ist],
+  imports: [TranslatePipe, Icon, RouterLink, Ist],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <header class="between">
-      <h2>{{ data.title }}</h2>
-      <button aria-label="Close details" class="icon" (click)="ref.close()"><i ico="x"></i></button>
+      <h2>{{ data.title | tr }}</h2>
+      <button [attr.aria-label]="'Close details' | tr" class="icon" (click)="ref.close()">
+        <i ico="x"></i>
+      </button>
     </header>
     <section>
       @for (r of data.rows; track $index) {
@@ -65,17 +68,17 @@ interface Detail {
             <div class="grow">
               <a [routerLink]="['/criminals', c.id]" (click)="ref.close()">{{ c.alias }} ↗</a>
               @if (r.point; as p) {
-                <p>{{ p.city }} · {{ p.source }}</p>
-                <small>{{ p.timestamp | ist }} IST · {{ p.confidence }}%</small>
+                <p>{{ p.city | tr }} · {{ p.source | tr }}</p>
+                <small>{{ p.timestamp | ist }} {{ 'IST ·' | tr }} {{ p.confidence }}%</small>
               } @else {
-                <p>{{ c.category }}</p>
-                <small>{{ c.status }}</small>
+                <p>{{ c.category | tr }}</p>
+                <small>{{ c.status | tr }}</small>
               }
             </div>
-            <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+            <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel | tr }}</span>
             <a
               class="btn icon"
-              title="Open route"
+              [title]="'Open route' | tr"
               routerLink="/map"
               [queryParams]="{ targetIds: c.id }"
               (click)="ref.close()"
@@ -84,7 +87,7 @@ interface Detail {
           </article>
         }
       } @empty {
-        <p class="empty">No matches in this period</p>
+        <p class="empty">{{ 'No matches in this period' | tr }}</p>
       }
     </section>`,
   styles:
@@ -95,24 +98,29 @@ export class Details {
   ref = inject(MatDialogRef<Details>);
   s = inject(Store);
 }
-const dayFormat = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  timeZone: 'Asia/Kolkata',
-});
-const day = (ts: number | string) => dayFormat.format(new Date(ts));
 const ms = 86400000;
 const tones = { LOW: '#0c9986', MEDIUM: '#1871df', HIGH: '#df8424', CRITICAL: '#dc3551' };
 type Metric = [string, number, string, string, Record<string, string>, string];
 @Component({
-  imports: [RouterLink, Icon, Alerts, Chart, MapView, MetricValue, TimeAgo],
+  imports: [TranslatePipe, RouterLink, Icon, Alerts, Chart, MapView, MetricValue, TimeAgo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  private language = inject(Language);
+  private dayFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), {
+        day: '2-digit',
+        month: 'short',
+        timeZone: 'Asia/Kolkata',
+      }),
+  );
+  private day(ts: number | string) {
+    return this.dayFormat().format(new Date(ts));
+  }
   s = inject(Store);
-  theme = inject(ThemeService);
   saved = inject(Saved);
   dialogs = inject(MatDialog);
   tick = toSignal(timer(60000, 60000), { initialValue: -1 });
@@ -125,7 +133,9 @@ export class Dashboard {
   dates = computed(() => {
     this.tick();
     const now = Date.now();
-    return Array.from({ length: this.days() }, (_, i) => day(now - (this.days() - 1 - i) * ms));
+    return Array.from({ length: this.days() }, (_, i) =>
+      this.day(now - (this.days() - 1 - i) * ms),
+    );
   });
   window = computed(() => {
     this.tick();
@@ -213,7 +223,7 @@ export class Dashboard {
   data = computed(() => {
     const c = this.list(),
       points = this.points();
-    const daily = count(points, (p) => day(p.point.timestamp));
+    const daily = count(points, (p) => this.day(p.point.timestamp));
     const categories = count(c, (x) => x.category);
     const risk = Object.fromEntries(
       threats.map((t) => [t, c.filter((x) => x.threatLevel === t).length]),
@@ -236,7 +246,8 @@ export class Dashboard {
     const events = kind === 'line' || kind === 'horizontal';
     const rows = events
       ? this.points().filter(
-          ({ point }) => !name || name === (kind === 'line' ? day(point.timestamp) : point.city),
+          ({ point }) =>
+            !name || name === (kind === 'line' ? this.day(point.timestamp) : point.city),
         )
       : this.list()
           .filter((c) => !name || name === (kind === 'pie' ? c.category : c.threatLevel))
@@ -247,7 +258,7 @@ export class Dashboard {
       width: '540px',
       maxWidth: '94vw',
       maxHeight: '78dvh',
-      ariaLabel: title,
+      ariaLabel: this.language.text(title),
     });
   }
 }

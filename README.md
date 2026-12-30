@@ -1,6 +1,4 @@
-# NetraTrack
-
-Indian Law Enforcement Criminal Intelligence & Movement Tracking System
+# Criminal Intelligence and Movement Tracking System (CIMTS)
 
 **RESTRICTED // LAW ENFORCEMENT SENSITIVE — DEMONSTRATION WITH SYNTHETIC DATA ONLY**
 
@@ -26,7 +24,7 @@ Open [the local login screen](http://localhost:4200/login). Choose any of the 6 
 |SYN-105|Beat Constable|Assigned beat|Active route, field sighting, note, media draft|
 |SYN-106|Auditor|Assigned records, state audit|Read dossiers and queue, PDF and audit CSV|
 
-The full role/action matrix is in [policy.ts](src/app/core/policy.ts). Permission digits refer to the zero-based role order in [user.model.ts](src/app/core/models/user.model.ts). The central product name, labels and banner are in APP_CONSTANTS. The Hindi toggle demonstrates localized navigation. The rest of the interface uses English.
+The full role/action matrix is in [policy.ts](src/app/core/policy.ts). Permission digits refer to the zero-based role order in [user.model.ts](src/app/core/models/user.model.ts). The central product name, labels and banner are in APP_CONSTANTS. Use **हिन्दी** or **EN** on the login screen or in the toolbar to switch the interface language. The browser remembers the selection across reloads. Names, identifiers, original form values, file exports and map-provider tiles retain their source language.
 
 ## Try the exercise
 
@@ -60,7 +58,7 @@ npm.cmd test -- --watch=false
 npm.cmd run e2e
 ```
 
-The production SPA is emitted in `dist/netra-track/browser`. The Playwright suite serves this build on loopback port 4319 and uses installed Chrome by default. Set `$env:PW_BROWSER='msedge'` to use Edge. It captures desktop 1366×900 and mobile 375×700 views in light and dark themes under `test-results`. Build before running the browser tests. jsPDF is dynamically loaded for text and AutoTable exports. Its optional HTML/SVG converters are excluded from bundling. Revisit those external dependencies before using jsPDF HTML or SVG rendering.
+The production SPA is emitted in `dist/criminal-intelligence-and-movement-tracking-system/browser`. The Playwright suite serves this build on loopback port 4319 and uses installed Chrome by default. Set `$env:PW_BROWSER='msedge'` to use Edge. It captures desktop 1366×900 and mobile 375×700 views in light and dark themes under `test-results`. Build before running the browser tests. jsPDF is dynamically loaded for text and AutoTable exports. Its optional HTML/SVG converters are excluded from bundling. Revisit those external dependencies before using jsPDF HTML or SVG rendering.
 
 ## Application layout
 

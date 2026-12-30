@@ -2,19 +2,19 @@
   @switch (page) {
     @case ('approvals') {
       <header class="between">
-        <h1>Approval queue</h1>
+        <h1>{{ 'Approval queue' | tr }}</h1>
         @if (s.can('access')) {
-          <button (click)="access()">Request restricted access</button>
+          <button (click)="access()">{{ 'Request restricted access' | tr }}</button>
         }
       </header>
       <div class="row">
-        <span class="pill WARNING">{{ s.pending().length }} pending</span
-        ><small>Each decision requires a different authorized officer.</small>
+        <span class="pill WARNING">{{ s.pending().length }} {{ 'pending' | tr }}</span
+        ><small>{{ 'Each decision requires a different authorized officer.' | tr }}</small>
       </div>
       @for (r of s.requests(); track r.id) {
         <article class="panel stack">
           <div class="between">
-            <h3>{{ r.requestType.replaceAll('_', ' ') }} · {{ r.subjectId }}</h3>
+            <h3>{{ r.requestType.replaceAll('_', ' ') | tr }} · {{ r.subjectId }}</h3>
             <span
               [class]="
                 'pill ' +
@@ -24,28 +24,31 @@
                     ? 'success'
                     : 'danger')
               "
-              >{{ r.status }}</span
+              >{{ r.status | tr }}</span
             >
           </div>
           <div>
-            {{ r.justification }}
+            {{ r.justification | tr }}
             @if (r.value) {
-              <strong> · {{ r.value }}</strong>
+              <strong> · {{ r.value | tr }}</strong>
             }
             @if (r.draft) {
               <strong>
-                · {{ r.draft.alias }} · {{ r.draft.category }} · {{ r.draft.threatLevel }}</strong
+                · {{ r.draft.alias }} · {{ r.draft.category | tr }} ·
+                {{ r.draft.threatLevel | tr }}</strong
               >
             }
           </div>
           <small
-            >{{ r.requestedBy }} · {{ r.createdAt | ist }} · Routed to
-            {{ labels[roles.indexOf(r.approverRole)] }}</small
+            >{{ r.requestedBy }} · {{ r.createdAt | ist }} {{ '· Routed to' | tr }}
+            {{ labels[roles.indexOf(r.approverRole)] | tr }}</small
           >
           @if (canCheck(s.user(), r)) {
             <div class="row">
-              <button class="primary" (click)="decision(r, true)">Approve</button
-              ><button class="danger" (click)="decision(r, false)">Reject</button>
+              <button class="primary" (click)="decision(r, true)">
+                {{ 'Approve' | tr }}</button><button class="danger" (click)="decision(r, false)">
+                {{ 'Reject' | tr }}
+              </button>
             </div>
           }
           @if (r.decidedBy) {
@@ -53,14 +56,16 @@
           }
         </article>
       } @empty {
-        <div class="panel empty">No requests</div>
+        <div class="panel empty">{{ 'No requests' | tr }}</div>
       }
     }
     @case ('cases') {
       <header class="between">
-        <h1>FIR & cases <small>{{ cases().length }} records</small></h1>
+        <h1>
+          {{ 'FIR & cases' | tr }} <small>{{ cases().length }} {{ 'records' | tr }}</small>
+        </h1>
         @if (s.can('fir')) {
-          <button class="primary" (click)="editCase()">Register FIR</button>
+          <button class="primary" (click)="editCase()">{{ 'Register FIR' | tr }}</button>
         }
       </header>
       <div class="row">
@@ -68,41 +73,44 @@
           <button
             type="button"
             class="pill"
-            style="border:1px solid var(--line);cursor:pointer"
-            [style.background]="form.controls.status.value === st ? 'var(--tint)' : 'var(--surface)'"
+            style="border: 1px solid var(--line); cursor: pointer"
+            [style.background]="
+              form.controls.status.value === st ? 'var(--tint)' : 'var(--surface)'
+            "
             (click)="form.controls.status.setValue(form.controls.status.value === st ? '' : st)"
           >
-            {{ st }}: {{ countStatus(st) }}
+            {{ st | tr }}: {{ countStatus(st) }}
           </button>
         }
       </div>
       <div [formGroup]="form" class="row filters panel">
-        <label>FIR number<input formControlName="search" /></label
-        ><label>Police station<input formControlName="station" /></label
+        <label>{{ 'FIR number' | tr }}<input formControlName="search" /></label
+        ><label>{{ 'Police station' | tr }}<input formControlName="station" /></label
         ><label
-          >Case status<select formControlName="status">
-            <option value="">All</option>
+          >{{ 'Case status' | tr
+          }}<select formControlName="status">
+            <option value="">{{ 'All' | tr }}</option>
             @for (o of caseStatuses; track o) {
-              <option>{{ o }}</option>
+              <option [value]="o">{{ o | tr }}</option>
             }
           </select></label
-        ><label>Next hearing<input type="date" formControlName="from" /></label>
+        ><label>{{ 'Next hearing' | tr }}<input type="date" formControlName="from" /></label>
       </div>
       <div class="grid">
         @for (c of cases(); track c.firNumber) {
           <article class="panel stack">
             <div class="between">
               <h3>{{ c.firNumber }}</h3>
-              <span class="pill">{{ c.status }}</span>
+              <span class="pill">{{ c.status | tr }}</span>
             </div>
             <small
-              >{{ c.policeStation }} · {{ c.district }} · {{ c.state }} ·
+              >{{ c.policeStation }} · {{ c.district | tr }} · {{ c.state | tr }} ·
               {{ c.registeredDate }}</small
             >
-            <p>{{ c.summary }}</p>
-            <p>{{ c.courtName }} · Next hearing {{ c.nextHearingDate }}</p>
+            <p>{{ c.summary | tr }}</p>
+            <p>{{ c.courtName | tr }} {{ '· Next hearing' | tr }} {{ c.nextHearingDate }}</p>
             <small
-              >IO {{ c.investigatingOfficerId }}
+              >{{ 'IO' | tr }} {{ c.investigatingOfficerId }}
               @for (l of c.sections; track $index) {
                 · {{ l.code }} §{{ l.section }} {{ l.legacyIpc ? '· IPC ' + l.legacyIpc : '' }}
               }
@@ -112,80 +120,95 @@
                 <a class="pill" [routerLink]="['/criminals', id]">{{ s.find(id)?.alias }} ↗</a>
               }
               @if (s.can('fir')) {
-                <button class="link" (click)="editCase(c)">Edit FIR</button>
+                <button class="link" (click)="editCase(c)">{{ 'Edit FIR' | tr }}</button>
               }
             </div>
           </article>
         } @empty {
-          <p class="empty">No matching FIRs</p>
+          <p class="empty">{{ 'No matching FIRs' | tr }}</p>
         }
       </div>
     }
     @case ('audit-log') {
       <header class="between">
-        <h1>Audit log</h1>
+        <h1>{{ 'Audit log' | tr }}</h1>
         <div class="row">
           <span
             [class]="s.integrity() ? 'pill success' : 'pill danger'"
-            title="Simulated client-side FNV hash chain check across local training entries"
-            >{{ s.integrity() ? 'Chain verified' : 'Chain mismatch' }}</span
-          ><button class="primary" (click)="exports.audit(audit())">Export CSV</button>
+            [title]="
+              'Simulated client-side FNV hash chain check across local training entries' | tr
+            "
+            >{{ (s.integrity() ? 'Chain verified' : 'Chain mismatch') | tr }}</span><button
+            class="primary"
+            (click)="exports.audit(audit())"
+          >
+            {{ 'Export CSV' | tr }}
+          </button>
         </div>
       </header>
       <div [formGroup]="form" class="row filters panel">
-        <label>Search<input formControlName="search" placeholder="Details, reason, hash…" /></label
+        <label
+          >{{ 'Search' | tr
+          }}<input formControlName="search" [placeholder]="'Details, reason, hash…' | tr" /></label
         ><label
-          >Action<select formControlName="action">
-            <option value="">All actions</option>
+          >{{ 'Action' | tr
+          }}<select formControlName="action">
+            <option value="">{{ 'All actions' | tr }}</option>
             @for (act of auditActions(); track act) {
-              <option [value]="act">{{ act }}</option>
+              <option [value]="act">{{ act | tr }}</option>
             }
           </select></label
-        ><label>Officer / PIS<input formControlName="badge" /></label
-        ><label>Station / district<input formControlName="station" /></label
-        ><label>From<input type="date" formControlName="from" /></label
-        ><label>To<input type="date" formControlName="to" /></label>
+        ><label>{{ 'Officer / PIS' | tr }}<input formControlName="badge" /></label
+        ><label>{{ 'Station / district' | tr }}<input formControlName="station" /></label
+        ><label>{{ 'From' | tr }}<input type="date" formControlName="from" /></label
+        ><label>{{ 'To' | tr }}<input type="date" formControlName="to" /></label>
       </div>
       <section class="panel audit">
         <div class="line head">
-          <span>Timestamp · IST</span><span>Officer</span><span>Action</span><span>Details</span
-          ><span>Hash chain</span>
+          <span>{{ 'Timestamp · IST' | tr }}</span><span>{{ 'Officer' | tr }}</span
+          ><span>{{ 'Action' | tr }}</span
+          ><span>{{ 'Details' | tr }}</span
+          ><span>{{ 'Hash chain' | tr }}</span>
         </div>
         @for (a of audit(); track $index) {
           <div class="line item">
-            <span>{{ a.timestamp | ist }}</span
-            ><span>{{ a.pisNumber }}<br />{{ a.stationCode }}</span
-            ><b>{{ a.action }}</b
+            <span>{{ a.timestamp | ist }}</span><span
+              >{{ a.pisNumber }}<br />{{ a.stationCode }}</span
+            ><b>{{ a.action | tr }}</b
             ><span
-              >{{ a.details }}<br /><small>{{ a.reason }}</small></span
+              >{{ a.details | tr }}<br /><small>{{ a.reason | tr }}</small></span
             ><span class="mono">{{ a.prevHash }} → {{ a.entryHash }}</span>
           </div>
         } @empty {
-          <p class="empty">No matching entries</p>
+          <p class="empty">{{ 'No matching entries' | tr }}</p>
         }
       </section>
     }
     @case ('admin/users') {
-      <h1>Officer postings</h1>
+      <h1>{{ 'Officer postings' | tr }}</h1>
       <div class="grid">
         @for (o of s.officers(); track o.id) {
           <article class="panel stack">
             <div class="between">
-              <h3>{{ o.rank }} · {{ o.name }}</h3>
+              <h3>{{ o.rank | tr }} · {{ o.name }}</h3>
               <span [class]="o.active ? 'pill success' : 'pill danger'">{{
-                o.active ? 'Active' : 'Suspended'
+                (o.active ? 'Active' : 'Suspended') | tr
               }}</span>
             </div>
-            <p>{{ o.pisNumber }} · {{ o.unit }} · {{ o.role }}</p>
+            <p>{{ o.pisNumber }} · {{ o.unit | tr }} · {{ o.role | tr }}</p>
             <small
-              >{{ o.clearanceLevel }} · {{ o.jurisdiction.scopeLevel }} ·
-              {{ o.jurisdiction.state }} · {{ o.jurisdiction.district }} ·
+              >{{ o.clearanceLevel | tr }} · {{ o.jurisdiction.scopeLevel | tr }} ·
+              {{ o.jurisdiction.state | tr }} · {{ o.jurisdiction.district | tr }} ·
               {{ o.jurisdiction.policeStationCode }}</small
             >
             @if (s.can('post') && o.id !== s.user().id) {
               <div class="row">
-                <button (click)="posting(o)">Edit posting</button
-                ><button class="danger" (click)="revoke(o)">Revoke session</button>
+                <button (click)="posting(o)">{{ 'Edit posting' | tr }}</button><button
+                  class="danger"
+                  (click)="revoke(o)"
+                >
+                  {{ 'Revoke session' | tr }}
+                </button>
               </div>
             }
           </article>

@@ -1,3 +1,16 @@
+import { translateHindi } from './hindi';
+import {
+  categories,
+  caseStatuses,
+  classifications,
+  roles,
+  sources,
+  statuses,
+  threats,
+  warrants,
+  zones,
+} from './models';
+import { TestBed } from '@angular/core/testing';
 import { describe, it, expect } from 'vitest';
 import { seed } from './seed';
 import { km, inside, breach, dwell, estimate, stats, intersections } from './geo.utils';
@@ -77,8 +90,14 @@ describe('Access policy', () => {
 });
 describe('Formatting and exports', () => {
   it('uses IST and relative durations', () => {
-    expect(new TimeAgo().transform(new Date(Date.now() - 600000).toISOString())).toBe('10m ago');
-    expect(new Ist().transform('2026-01-01T00:00:00Z')).toContain('5:30');
+    expect(
+      TestBed.runInInjectionContext(() => new TimeAgo()).transform(
+        new Date(Date.now() - 600000).toISOString(),
+      ),
+    ).toBe('10m ago');
+    expect(
+      TestBed.runInInjectionContext(() => new Ist()).transform('2026-01-01T00:00:00Z'),
+    ).toContain('5:30');
   });
   it('escapes quotes and formula cells', () => {
     expect(csv([['a"b', '=1']])).toBe('\ufeff"a""b","\'=1"');
@@ -88,5 +107,29 @@ describe('Formatting and exports', () => {
       fc = geojson({ ...a, history: [p] }, 'training');
     expect(fc.features).toHaveLength(1);
     expect(fc.features[0].geometry.coordinates).toEqual([p.lng, p.lat]);
+  });
+});
+
+describe('Hindi translations', () => {
+  it('covers the labels used as filter values, roles and dialog options', () => {
+    const options = [
+      ...categories,
+      ...caseStatuses,
+      ...classifications,
+      ...roles,
+      ...sources,
+      ...statuses,
+      ...threats,
+      ...warrants,
+      ...zones,
+    ];
+    for (const option of options) expect(translateHindi(option), option).toMatch(/[\u0900-\u097f]/);
+  });
+  it('localizes dynamic labels while preserving identifiers and unknown text', () => {
+    expect(translateHindi('Sightings · 14 days')).toBe('लोकेशन · 14 दिन');
+    expect(translateHindi('Save BLUE KITE')).toBe('BLUE KITE सहेजें');
+    expect(translateHindi('ANPR • Mumbai')).toBe('एएनपीआर • मुंबई');
+    expect(translateHindi('HS-SYN-0001')).toBe('HS-SYN-0001');
+    expect(translateHindi('A custom field note')).toBe('A custom field note');
   });
 });

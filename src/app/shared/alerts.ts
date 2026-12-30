@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../core/language';
 import { Component, ChangeDetectionStrategy, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '../core/store';
@@ -6,21 +7,23 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 @Component({
   selector: 'alert-list',
-  imports: [Icon, TimeAgo, RouterLink],
+  imports: [TranslatePipe, Icon, TimeAgo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <header class="between">
       <h3 class="row">
         <span class="beacon" [class.off]="s.feedPaused()"></span
-        >{{ s.feedPaused() ? 'Demo feed paused' : 'Live alerts' }}
+        >{{ (s.feedPaused() ? 'Demo feed paused' : 'Live alerts') | tr }}
         <span class="pill">{{ s.unread().length }}</span>
       </h3>
       <div class="actions">
         <button class="link" [disabled]="!unread().length" (click)="mark()">
-          {{ filter() === 'All' || filter() === 'Unread' ? 'Mark all read' : 'Mark shown read' }}
+          {{
+            (filter() === 'All' || filter() === 'Unread' ? 'Mark all read' : 'Mark shown read') | tr
+          }}
         </button>
         <button
           class="icon"
-          [title]="s.feedPaused() ? 'Resume simulated alerts' : 'Pause simulated alerts'"
+          [title]="(s.feedPaused() ? 'Resume simulated alerts' : 'Pause simulated alerts') | tr"
           (click)="s.feedPaused.set(!s.feedPaused()); $event.stopPropagation()"
         >
           <i [ico]="s.feedPaused() ? 'play' : 'pause'"></i>
@@ -28,10 +31,10 @@ import { interval } from 'rxjs';
       </div>
     </header>
     @if (!compact()) {
-      <nav class="segment" aria-label="Alert filter">
+      <nav class="segment" [attr.aria-label]="'Alert filter' | tr">
         @for (tab of tabs; track tab) {
           <button [attr.aria-pressed]="filter() === tab" (click)="filter.set(tab)">
-            {{ tab }}
+            {{ tab | tr }}
           </button>
         }
       </nav>
@@ -53,30 +56,33 @@ import { interval } from 'rxjs';
             <div class="between">
               <a [routerLink]="['/criminals', a.subjectId]" (click)="s.read(a.id)">{{
                 a.subjectAlias
-              }}</a
-              ><small>{{ a.timestamp | ago: minute() }}</small>
+              }}</a><small>{{ a.timestamp | ago: minute() }}</small>
             </div>
             <div class="between">
-              <span class="message grow">{{ a.message }}</span>
+              <span class="message grow">{{ a.message | tr }}</span>
               <div class="actions">
                 @if (s.find(a.subjectId)) {
                   <a
                     class="icon"
                     routerLink="/map"
                     [queryParams]="{ targetIds: a.subjectId }"
-                    title="Show on map"
+                    [title]="'Show on map' | tr"
                     ><i ico="map"></i
                   ></a>
                 }
                 @if (!a.read) {
-                  <button class="icon" title="Mark read" (click)="s.read(a.id)">
+                  <button class="icon" [title]="'Mark read' | tr" (click)="s.read(a.id)">
                     <i ico="check"></i>
                   </button>
                 }
                 @if (a.dispatchedToPcr) {
-                  <small>Dispatched</small>
+                  <small>{{ 'Dispatched' | tr }}</small>
                 } @else if (s.can('sight') && s.find(a.subjectId)) {
-                  <button class="icon" title="Simulate PCR dispatch" (click)="s.read(a.id, true)">
+                  <button
+                    class="icon"
+                    [title]="'Simulate PCR dispatch' | tr"
+                    (click)="s.read(a.id, true)"
+                  >
                     <i ico="siren"></i>
                   </button>
                 }
@@ -85,7 +91,9 @@ import { interval } from 'rxjs';
           </div>
         </article>
       } @empty {
-        <p class="empty">{{ filter() === 'Unread' ? 'All alerts read' : 'No matching alerts' }}</p>
+        <p class="empty">
+          {{ (filter() === 'Unread' ? 'All alerts read' : 'No matching alerts') | tr }}
+        </p>
       }
     </div>`,
   styles: `

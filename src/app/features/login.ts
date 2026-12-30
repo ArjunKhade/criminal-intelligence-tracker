@@ -1,3 +1,4 @@
+import { TranslatePipe, LanguageToggle } from '../core/language';
 import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Store } from '../core/store';
@@ -5,7 +6,7 @@ import { roles } from '../core/models';
 import { APP_CONSTANTS } from '../core/policy';
 import { Icon, ThemeToggle, ThemeService } from '../shared/ui';
 @Component({
-  imports: [ReactiveFormsModule, Icon, ThemeToggle],
+  imports: [TranslatePipe, LanguageToggle, ReactiveFormsModule, Icon, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
   styleUrl: './login.scss',

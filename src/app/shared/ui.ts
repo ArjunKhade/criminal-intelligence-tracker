@@ -1,3 +1,4 @@
+import { Language, TranslatePipe } from '../core/language';
 import {
   ChangeDetectionStrategy as CD,
   Component,
@@ -28,7 +29,7 @@ export class ThemeService {
       ? localStorage.getItem('theme') === 'dark'
       : matchMedia('(prefers-color-scheme:dark)').matches,
   );
-  hindi = signal(false);
+
   readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   readonly prefersStatic = signal(this.reduced.matches);
   readonly paused = signal(localStorage.getItem('netra.pauseMotion') === 'true');
@@ -49,12 +50,12 @@ export class ThemeService {
 }
 @Component({
   selector: 'theme-toggle',
-  imports: [Icon],
+  imports: [TranslatePipe, Icon],
   changeDetection: CD.OnPush,
   template: `<button
     class="icon"
-    aria-label="Toggle theme"
-    title="Toggle theme"
+    [attr.aria-label]="'Toggle theme' | tr"
+    [title]="'Toggle theme' | tr"
     (click)="t.dark.set(!t.dark())"
   >
     <i [ico]="t.dark() ? 'sun' : 'moon'"></i>
@@ -63,11 +64,17 @@ export class ThemeService {
 export class ThemeToggle {
   t = inject(ThemeService);
 }
-@Pipe({ name: 'ago' })
+@Pipe({ name: 'ago', pure: false })
 export class TimeAgo implements PipeTransform {
-  // The minute counter lets Angular refresh this pure pipe while the timestamp stays fixed.
+  private language = inject(Language);
   transform(time: string, _minute?: number) {
     const n = Math.max(0, (Date.now() - Date.parse(time)) / 60000);
+    if (this.language.hindi()) {
+      if (n < 1) return 'अभी';
+      if (n < 60) return Math.floor(n) + ' मिनट पहले';
+      if (n < 1440) return Math.floor(n / 60) + ' घंटे पहले';
+      return Math.floor(n / 1440) + ' दिन पहले';
+    }
     return n < 1
       ? 'Just now'
       : n < 60
@@ -77,13 +84,18 @@ export class TimeAgo implements PipeTransform {
           : Math.floor(n / 1440) + 'd ago';
   }
 }
-@Pipe({ name: 'ist' })
+@Pipe({ name: 'ist', pure: false })
 export class Ist implements PipeTransform {
+  private language = inject(Language);
+  private format = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), {
+        timeZone: 'Asia/Kolkata',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+  );
   transform(time: string) {
-    return new Date(time).toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
+    return this.format().format(new Date(time));
   }
 }

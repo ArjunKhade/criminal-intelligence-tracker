@@ -1,7 +1,7 @@
 const http = require('node:http'),
   path = require('node:path'),
   fs = require('node:fs');
-const root = path.resolve('dist/netra-track/browser');
+const root = path.resolve('dist/criminal-intelligence-and-movement-tracking-system/browser');
 const mime = {
   '.html': 'text/html',
   '.js': 'text/javascript',

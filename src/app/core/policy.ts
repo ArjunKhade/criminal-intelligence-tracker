@@ -1,7 +1,8 @@
 import { OfficerUser, Criminal, Jurisdiction, roles, ApprovalRequest } from './models';
 
 export const APP_CONSTANTS = {
-  name: 'NetraTrack',
+  name: 'Criminal Intelligence and Movement Tracking System',
+  shortName: 'CIMTS',
   subtitle: 'Indian Law Enforcement Criminal Intelligence & Movement Tracking System',
   banner: 'RESTRICTED // LAW ENFORCEMENT SENSITIVE — DEMONSTRATION WITH SYNTHETIC DATA ONLY',
   labels: [

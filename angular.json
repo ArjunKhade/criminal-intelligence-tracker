@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "netra-track": {
+    "criminal-intelligence-and-movement-tracking-system": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -97,10 +97,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "netra-track:build:production"
+              "buildTarget": "criminal-intelligence-and-movement-tracking-system:build:production"
             },
             "development": {
-              "buildTarget": "netra-track:build:development"
+              "buildTarget": "criminal-intelligence-and-movement-tracking-system:build:development"
             }
           },
           "defaultConfiguration": "development"

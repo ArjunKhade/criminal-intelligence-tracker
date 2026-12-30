@@ -1,26 +1,27 @@
 @let c = subject();
 @switch (kind()) {
   @case ('Timeline') {
-    <h3>Surveillance timeline</h3>
+    <h3>{{ 'Surveillance timeline' | tr }}</h3>
     @for (p of c.history; track p.id) {
       <div class="item">
         <div class="between">
-          <strong>{{ p.city }} · {{ p.district }}</strong
+          <strong>{{ p.city | tr }} · {{ p.district | tr }}</strong
           ><small>{{ p.timestamp | ago }}</small>
         </div>
-        <p>{{ p.activity }}</p>
+        <p>{{ p.activity | tr }}</p>
         <div class="row">
-          <span class="pill">{{ p.source }}</span
-          ><span class="pill success">{{ p.confidence }}%</span>
+          <span class="pill">{{ p.source | tr }}</span><span class="pill success"
+            >{{ p.confidence }}%</span
+          >
           @if (p.legalRefNumber) {
             <span class="pill">{{ p.legalRefNumber }}</span>
           }
           @if (dwell(p, c.history[$index + 1]); as h) {
-            <span class="pill WARNING">Dwell {{ h.toFixed(1) }} h</span>
+            <span class="pill WARNING">{{ 'Dwell' | tr }} {{ h.toFixed(1) }} {{ 'h' | tr }}</span>
           }
         </div>
         <small
-          >{{ p.timestamp | ist }} IST · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
+          >{{ p.timestamp | ist }} {{ 'IST ·' | tr }} {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
           {{ p.vehiclePlate }}</small
         >
       </div>
@@ -28,9 +29,9 @@
   }
   @case ('Network') {
     <div class="between">
-      <h3>Known associates ({{ links().length }})</h3>
+      <h3>{{ 'Known associates (' | tr }}{{ links().length }})</h3>
       @if (s.can('link', c)) {
-        <button class="link" (click)="ops.link(c)"><i ico="plus"></i>Add</button>
+        <button class="link" (click)="ops.link(c)"><i ico="plus"></i>{{ 'Add' | tr }}</button>
       }
     </div>
     @for (l of links(); track l.associateId) {
@@ -41,54 +42,56 @@
             @if (s.find(l.associateId); as a) {
               <a [routerLink]="['/criminals', a.id]"
                 >{{ a.alias }}<br /><small>{{ a.fullName }}</small></a
-              ><span [class]="'pill ' + a.threatLevel">{{ a.threatLevel }}</span>
+              ><span [class]="'pill ' + a.threatLevel">{{ a.threatLevel | tr }}</span>
             } @else {
               <b>{{ l.alias }}</b>
             }
           </div>
           @if (s.can('link', c)) {
-            <button class="icon" title="Unlink" (click)="ops.unlink(c, l)">
+            <button class="icon" [title]="'Unlink' | tr" (click)="ops.unlink(c, l)">
               <i ico="link-2-off"></i>
             </button>
           }
         </div>
-        <small>{{ l.role }} · {{ l.classification }}</small
-        >{{ l.notes }}
+        <small>{{ l.role | tr }} · {{ l.classification | tr }}</small
+        >{{ l.notes | tr }}
       </div>
     } @empty {
-      <p class="empty">No visible associates</p>
+      <p class="empty">{{ 'No visible associates' | tr }}</p>
     }
   }
   @case ('Case diary') {
-    <h3>Case diary · BNSS §192</h3>
+    <h3>{{ 'Case diary · BNSS §192' | tr }}</h3>
     @if (s.can('diary', c) || s.can('review', c)) {
       <form class="stack entry" [formGroup]="note" (ngSubmit)="append()">
         <textarea
           formControlName="content"
-          aria-label="Diary entry"
-          placeholder="Append a synthetic note…"
+          [attr.aria-label]="'Diary entry' | tr"
+          [placeholder]="'Append a synthetic note…' | tr"
           rows="3"
         ></textarea>
         @if (!s.field()) {
-          <select aria-label="Diary FIR" formControlName="fir">
-            <option value="">No FIR selected</option>
+          <select [attr.aria-label]="'Diary FIR' | tr" formControlName="fir">
+            <option value="">{{ 'No FIR selected' | tr }}</option>
             @for (f of c.linkedFirNumbers; track f) {
               <option>{{ f }}</option>
             }
           </select>
-          <select aria-label="Amendment" formControlName="replaces">
-            <option value="">New entry</option>
+          <select [attr.aria-label]="'Amendment' | tr" formControlName="replaces">
+            <option value="">{{ 'New entry' | tr }}</option>
             @for (e of diary(); track e.entryNumber) {
-              <option [value]="e.entryNumber">Amend {{ e.entryNumber }}</option>
+              <option [value]="e.entryNumber">{{ 'Amend' | tr }} {{ e.entryNumber }}</option>
             }
           </select>
         }
         <div class="between">
           <label class="row"
-            ><input type="checkbox" formControlName="confidential" />Confidential</label
+            ><input type="checkbox" formControlName="confidential" />{{
+              'Confidential' | tr
+            }}</label
           >
           <button class="primary" [disabled]="note.invalid">
-            {{ s.can('review') ? 'Add remark' : 'Append note' }}
+            {{ (s.can('review') ? 'Add remark' : 'Append note') | tr }}
           </button>
         </div>
       </form>
@@ -97,62 +100,63 @@
       @if (!s.field() || e.authorBadge === s.user().pisNumber) {
         <div class="item">
           <small
-            >{{ e.entryNumber }} · {{ e.tags.join() }}
-            {{ e.isConfidential ? '· Confidential' : '' }}
-            {{ e.replacesEntryId ? '· Amends ' + e.replacesEntryId : '' }}</small
+            >{{ e.entryNumber }} · {{ e.tags.join() | tr }}
+            {{ (e.isConfidential ? '· Confidential' : '') | tr }}
+            {{ (e.replacesEntryId ? '· Amends ' + e.replacesEntryId : '') | tr }}</small
           >
-          <p>{{ e.content }}</p>
-          <small>{{ e.authorRank }} {{ e.authorName }} · {{ e.createdAt | ist }}</small>
+          <p>{{ e.content | tr }}</p>
+          <small>{{ e.authorRank | tr }} {{ e.authorName }} · {{ e.createdAt | ist }}</small>
         </div>
       }
     }
   }
   @case ('Evidence') {
     <div class="between">
-      <h3>Evidence vault</h3>
+      <h3>{{ 'Evidence vault' | tr }}</h3>
       @if (s.can('upload', c)) {
         <button class="link" (click)="upload()">
-          <i ico="upload"></i>{{ s.field() ? 'Add draft' : 'Upload' }}
+          <i ico="upload"></i>{{ (s.field() ? 'Add draft' : 'Upload') | tr }}
         </button>
       }
     </div>
     @if (!s.field()) {
       @for (e of vault(); track e.id) {
         <section class="item">
-          <strong>{{ e.fileName }} {{ e.tags.join() }}</strong
+          <strong>{{ e.fileName }} {{ e.tags.join() | tr }}</strong
           ><small
-            >{{ e.fileSize }} bytes · {{ e.mimeType }} · {{ e.uploadedAt | ist }} ·
+            >{{ e.fileSize }} {{ 'bytes ·' | tr }} {{ e.mimeType }} · {{ e.uploadedAt | ist }} ·
             {{ e.uploadedBy }}</small
           >
-          <p>{{ e.description }}</p>
+          <p>{{ e.description | tr }}</p>
           <small
-            >Memo {{ e.seizureMemoNo }} · Locker {{ e.malkhanaLockerId || '—' }} · BSA §63
-            {{ e.bsaSection63CertAttached ? 'attached' : 'pending' }}</small
+            >{{ 'Memo' | tr }} {{ e.seizureMemoNo }} {{ '· Locker' | tr }}
+            {{ e.malkhanaLockerId || '—' }} {{ '· BSA §63' | tr }}
+            {{ (e.bsaSection63CertAttached ? 'attached' : 'pending') | tr }}</small
           >
           <span class="hash">SHA-256 {{ e.sha256Hash }}</span>
           <details>
-            <summary>Chain of custody ({{ e.custodyChain.length }})</summary>
+            <summary>{{ 'Chain of custody (' | tr }}{{ e.custodyChain.length }})</summary>
             @for (a of e.custodyChain; track $index) {
               <p class="event">
                 {{ a.fromOfficer }} → {{ a.toOfficer }}<br /><small
-                  >{{ a.purpose }} · {{ a.timestamp | ist }} · Seal
-                  {{ a.sealIntact ? 'intact' : 'broken' }}</small
+                  >{{ a.purpose | tr }} · {{ a.timestamp | ist }} {{ '· Seal' | tr }}
+                  {{ (a.sealIntact ? 'intact' : 'broken') | tr }}</small
                 >
               </p>
             }
           </details>
           <div class="row">
-            <button (click)="verify(e)">Verify</button>
+            <button (click)="verify(e)">{{ 'Verify' | tr }}</button>
             @if (s.can('upload', c)) {
-              <button (click)="handoff(e)">Handoff</button>
+              <button (click)="handoff(e)">{{ 'Handoff' | tr }}</button>
             }
             @if (s.can('purge', c)) {
-              <button class="danger" (click)="purge(e)">Request deletion</button>
+              <button class="danger" (click)="purge(e)">{{ 'Request deletion' | tr }}</button>
             }
           </div>
         </section>
       } @empty {
-        <p class="empty">No evidence registered</p>
+        <p class="empty">{{ 'No evidence registered' | tr }}</p>
       }
     }
   }

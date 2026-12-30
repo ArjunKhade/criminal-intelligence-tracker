@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: NetraTrack deployment boundary
+  title: Criminal Intelligence and Movement Tracking System deployment boundary
   version: 0.1.0
   description: |
     Proposed server contract for the training SPA. All operations require authenticated,

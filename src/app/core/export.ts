@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Criminal, AuditEntry } from './models';
 import { Store, now } from './store';
+import { APP_CONSTANTS } from './policy';
 import { stats } from './geo.utils';
 function download(name: string, type: string, data: string) {
   const url = URL.createObjectURL(new Blob([data], { type })),
@@ -166,11 +167,9 @@ export class ExportService {
       doc
         .setTextColor(23, 53, 91)
         .setFontSize(10)
-        .text(
-          '[IP]  NETRATRACK     RESTRICTED // LAW ENFORCEMENT SENSITIVE    |    SYNTHETIC ONLY',
-          14,
-          15,
-        );
+        .text(APP_CONSTANTS.name, 14, 12)
+        .setFontSize(8)
+        .text('[IP]  RESTRICTED // LAW ENFORCEMENT SENSITIVE    |    SYNTHETIC ONLY', 14, 17);
       doc
         .setFontSize(8)
         .text(stamp, 14, 286)

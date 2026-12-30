@@ -1,3 +1,4 @@
+import { Language, TranslatePipe } from '../core/language';
 import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
@@ -10,7 +11,7 @@ import { Ist } from '../shared/ui';
 import { ExportService } from '../core/export';
 import { subjectsOptions, legalFields, legal } from '../core/subjects';
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, Ist],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, Ist],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './governance.html',
   styles: `
@@ -54,6 +55,7 @@ import { subjectsOptions, legalFields, legal } from '../core/subjects';
   `,
 })
 export class Governance {
+  private language = inject(Language);
   s = inject(Store);
   dialogs = inject(Dialogs);
   exports = inject(ExportService);
@@ -101,12 +103,19 @@ export class Governance {
       .audit()
       .filter(
         (a) =>
-          (!f.search || JSON.stringify(a).toLowerCase().includes(f.search.toLowerCase())) &&
+          (!f.search ||
+            [JSON.stringify(a), this.language.text(a.action), this.language.text(a.details)]
+              .join(' ')
+              .toLowerCase()
+              .includes(f.search.toLowerCase())) &&
           (!f.badge ||
             [a.pisNumber, a.username].join().toLowerCase().includes(f.badge.toLowerCase())) &&
           (!f.action || a.action.includes(f.action.toUpperCase())) &&
           (!f.station ||
-            [a.stationCode, a.district].join().toLowerCase().includes(f.station.toLowerCase())) &&
+            [a.stationCode, a.district, this.language.text(a.district)]
+              .join()
+              .toLowerCase()
+              .includes(f.station.toLowerCase())) &&
           (!f.from || Date.parse(a.timestamp) >= Date.parse(f.from + 'T00:00:00+05:30')) &&
           (!f.to || Date.parse(a.timestamp) < Date.parse(f.to + 'T00:00:00+05:30') + 86400000),
       );

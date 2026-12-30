@@ -1,9 +1,11 @@
+import { Language, TranslatePipe } from '../core/language';
 import {
   Component,
   ChangeDetectionStrategy,
   inject,
   signal,
   computed,
+  effect,
   viewChild,
   ElementRef,
 } from '@angular/core';
@@ -11,21 +13,46 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSortModule, Sort } from '@angular/material/sort';
-import { MatPaginator } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorIntl } from '@angular/material/paginator';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { SelectionModel } from '@angular/cdk/collections';
-import { Icon, ThemeService, TimeAgo } from '../shared/ui';
+import { Icon, TimeAgo } from '../shared/ui';
 import { Store } from '../core/store';
 import { Saved } from '../core/saved';
 import { Subjects } from '../core/subjects';
 import { csv } from '../core/export';
 import { Criminal, categories, statuses, warrants, threats } from '../core/models';
 
+// Keep paginator text scoped to the registry and refresh Material on each language switch.
+function registryPaginator() {
+  const lang = inject(Language);
+  const intl = new MatPaginatorIntl();
+  const defaults = new MatPaginatorIntl();
+  effect(() => {
+    const hi = lang.hindi();
+    intl.itemsPerPageLabel = hi ? 'प्रति पृष्ठ रिकॉर्ड' : defaults.itemsPerPageLabel;
+    intl.nextPageLabel = hi ? 'अगला पृष्ठ' : defaults.nextPageLabel;
+    intl.previousPageLabel = hi ? 'पिछला पृष्ठ' : defaults.previousPageLabel;
+    intl.firstPageLabel = hi ? 'पहला पृष्ठ' : defaults.firstPageLabel;
+    intl.lastPageLabel = hi ? 'अंतिम पृष्ठ' : defaults.lastPageLabel;
+    intl.getRangeLabel = hi
+      ? (page, size, total) => {
+          const start = page * size;
+          return total + ' में से ' + (total ? start + 1 : 0) + '–' + Math.min(total, start + size);
+        }
+      : defaults.getRangeLabel;
+    intl.changes.next();
+  });
+  return intl;
+}
+
 @Component({
+  providers: [{ provide: MatPaginatorIntl, useFactory: registryPaginator }],
   imports: [
+    TranslatePipe,
     MatTableModule,
     RouterLink,
     MatMenuModule,
@@ -301,8 +328,9 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
   `,
 })
 export class Registry {
+  private language = inject(Language);
   s = inject(Store);
-  theme = inject(ThemeService);
+
   saved = inject(Saved);
   router = inject(Router);
   onlySaved = signal(false);
@@ -324,8 +352,16 @@ export class Registry {
     station: '',
   });
   filters = toSignal(this.form.valueChanges, { initialValue: this.form.value });
-  stations = computed(() =>
-    [...new Set(this.s.roster().map((x) => x.homeJurisdiction.policeStationCode).filter(Boolean))] as string[],
+  stations = computed(
+    () =>
+      [
+        ...new Set(
+          this.s
+            .roster()
+            .map((x) => x.homeJurisdiction.policeStationCode)
+            .filter(Boolean),
+        ),
+      ] as string[],
   );
   hasFilters = computed(() => {
     const f = this.filters();
@@ -359,8 +395,10 @@ export class Registry {
                     c.fullName,
                     ...c.linkedFirNumbers,
                     ...c.tags,
+                    ...c.tags.map((tag) => this.language.text(tag)),
                     ...c.identification.knownVehicles,
                     c.history[0]?.city ?? '',
+                    this.language.text(c.history[0]?.city),
                   ]
                 : []),
             ]
@@ -444,7 +482,7 @@ export class Registry {
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'netratrack-roster.csv';
+    a.download = 'cimts-roster.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }

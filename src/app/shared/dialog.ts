@@ -1,3 +1,4 @@
+import { Language, TranslatePipe } from '../core/language';
 import { Component, inject, Injectable, ChangeDetectionStrategy, signal } from '@angular/core';
 import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -94,34 +95,34 @@ interface Schema {
   note?: string;
 }
 @Component({
-  imports: [ReactiveFormsModule, Icon],
+  imports: [TranslatePipe, ReactiveFormsModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <form [formGroup]="form" (input)="error.set('')" (ngSubmit)="submit()">
     <header class="between">
-      <h2>{{ d.heading }}</h2>
-      <button class="icon" type="button" aria-label="Close" (click)="ref.close()">
+      <h2>{{ d.heading | tr }}</h2>
+      <button class="icon" type="button" [attr.aria-label]="'Close' | tr" (click)="ref.close()">
         <i ico="x"></i>
       </button>
     </header>
     <section>
       @if (d.note) {
-        <p class="wide hint">{{ d.note }}</p>
+        <p class="wide hint">{{ d.note | tr }}</p>
       }
       @for (f of d.fields; track $index) {
         @if (f.type === 'heading') {
-          <h3 class="wide">{{ f.label }}</h3>
+          <h3 class="wide">{{ f.label | tr }}</h3>
         } @else if (show(f)) {
           <label [class.wide]="f.wide" [class.row]="f.type === 'check'">
             @if (f.type === 'check') {
               <input type="checkbox" [formControlName]="f.key" />
             }
-            <span>{{ f.label }}{{ f.optional || f.type === 'check' ? '' : ' *' }}</span>
+            <span>{{ f.label | tr }}{{ f.optional || f.type === 'check' ? '' : ' *' }}</span>
             @switch (f.type) {
               @case ('select') {
                 <select [formControlName]="f.key">
-                  <option value="">Select…</option>
+                  <option value="">{{ 'Select…' | tr }}</option>
                   @for (o of f.options; track $index) {
-                    <option [value]="value(o)">{{ label(o) }}</option>
+                    <option [value]="value(o)">{{ label(o) | tr }}</option>
                   }
                 </select>
               }
@@ -130,22 +131,18 @@ interface Schema {
                   <div class="multi-bar">
                     <input
                       type="search"
-                      placeholder="Filter options…"
-                      [attr.aria-label]="'Filter ' + f.label"
+                      [placeholder]="'Filter options…' | tr"
+                      [attr.aria-label]="'Filter ' + f.label | tr"
                       (input)="setMultiQuery(f.key, $any($event.target).value)"
                     />
-                    <span class="pill">{{ selectedCount(f.key) }} selected</span>
+                    <span class="pill">{{ selectedCount(f.key) }} {{ 'selected' | tr }}</span>
                     @if (selectedCount(f.key)) {
-                      <button
-                        type="button"
-                        class="link clear-multi"
-                        (click)="clearMulti(f.key)"
-                      >
-                        Clear
+                      <button type="button" class="link clear-multi" (click)="clearMulti(f.key)">
+                        {{ 'Clear' | tr }}
                       </button>
                     }
                   </div>
-                  <div class="multi-list" role="group" [attr.aria-label]="f.label">
+                  <div class="multi-list" role="group" [attr.aria-label]="f.label | tr">
                     @for (o of filterOptions(f); track value(o)) {
                       <label class="multi-opt">
                         <input
@@ -153,10 +150,10 @@ interface Schema {
                           [checked]="isMultiSelected(f.key, value(o))"
                           (change)="toggleMulti(f.key, value(o))"
                         />
-                        <span>{{ label(o) }}</span>
+                        <span>{{ label(o) | tr }}</span>
                       </label>
                     } @empty {
-                      <small class="multi-empty">No matching items</small>
+                      <small class="multi-empty">{{ 'No matching items' | tr }}</small>
                     }
                   </div>
                 </div>
@@ -166,7 +163,11 @@ interface Schema {
               }
               @case ('check') {}
               @case ('file') {
-                <input type="file" (change)="upload($event)" />
+                <input class="file-input" type="file" (change)="upload($event)" />
+                <span class="file-picker"
+                  ><span class="btn">{{ 'Choose file' | tr }}</span>
+                  {{ file?.name || ('No file selected' | tr) }}</span
+                >
               }
               @case ('number') {
                 <input type="number" step="any" [formControlName]="f.key" />
@@ -174,18 +175,18 @@ interface Schema {
               @default {
                 <input
                   [type]="f.type || 'text'"
-                  [placeholder]="f.placeholder || ''"
+                  [placeholder]="f.placeholder || '' | tr"
                   [formControlName]="f.key"
                   maxlength="240"
                 />
               }
             }
             @if (f.hint) {
-              <small>{{ f.hint }}</small>
+              <small>{{ f.hint | tr }}</small>
             }
             @if (form.controls[f.key].invalid && form.controls[f.key].touched) {
               <small class="danger">{{
-                f.min != null ? 'Enter ' + f.min + ' to ' + f.max : 'Check this field'
+                (f.min != null ? 'Enter ' + f.min + ' to ' + f.max : 'Check this field') | tr
               }}</small>
             }
           </label>
@@ -194,13 +195,30 @@ interface Schema {
     </section>
     <footer class="row">
       @if (error()) {
-        <span class="danger grow" role="alert">{{ error() }}</span>
+        <span class="danger grow" role="alert">{{ error() | tr }}</span>
       }
-      <button type="button" (click)="ref.close()">Cancel</button
-      ><button type="submit" class="primary">{{ d.submit }}</button>
+      <button type="button" (click)="ref.close()">{{ 'Cancel' | tr }}</button><button
+        type="submit"
+        class="primary"
+      >
+        {{ d.submit | tr }}
+      </button>
     </footer>
   </form>`,
   styles: `
+    .file-input {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+    }
+    .file-input:focus-visible + .file-picker {
+      outline: 2px solid var(--blue);
+    }
+    .file-picker {
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
     form {
       display: flex;
       flex-direction: column;
@@ -308,6 +326,7 @@ interface Schema {
   `,
 })
 export class FormDialog {
+  private language = inject(Language);
   d = inject<Schema>(MAT_DIALOG_DATA);
   ref = inject(MatDialogRef<FormDialog, Values>);
   form = new FormRecord<FormControl<Value | null>>({});
@@ -337,7 +356,11 @@ export class FormDialog {
   filterOptions(f: Field) {
     const q = (this.multiQueries()[f.key] ?? '').trim();
     const list = f.options ?? [];
-    return q ? list.filter((o) => this.label(o).toLowerCase().includes(q)) : list;
+    return q
+      ? list.filter((o) =>
+          [this.label(o), this.language.text(this.label(o))].join(' ').toLowerCase().includes(q),
+        )
+      : list;
   }
   selectedCount(key: string) {
     const val = this.form.controls[key]?.value;
@@ -385,6 +408,7 @@ export class FormDialog {
 }
 @Injectable({ providedIn: 'root' })
 export class Dialogs {
+  private language = inject(Language);
   private dialog = inject(MatDialog);
   ask(heading: string, fields: Field[], submit = 'Save', note = '') {
     const ref = this.dialog.open<FormDialog, Schema, Values>(FormDialog, {
@@ -392,7 +416,7 @@ export class Dialogs {
       width: fields.length > 2 ? '710px' : '470px',
       maxWidth: '95vw',
       maxHeight: '92dvh',
-      ariaLabel: heading,
+      ariaLabel: this.language.text(heading),
       autoFocus: 'dialog',
     });
     return firstValueFrom(ref.afterClosed());

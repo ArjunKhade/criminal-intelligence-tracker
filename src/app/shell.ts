@@ -1,3 +1,4 @@
+import { TranslatePipe, LanguageToggle, Language } from './core/language';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbar } from '@angular/material/toolbar';
@@ -25,6 +26,8 @@ const nav: [Action, string, string, string][] = [
 ];
 @Component({
   imports: [
+    TranslatePipe,
+    LanguageToggle,
     MatSidenavModule,
     MatToolbar,
     MatMenuModule,
@@ -41,20 +44,22 @@ const nav: [Action, string, string, string][] = [
     <mat-sidenav-container>
       <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()">
         <div class="nav">
-          <div class="brand"><img src="mark.svg" alt="" />{{ cfg.name }}</div>
+          <div class="brand">
+            <img src="mark.svg" alt="" /><span>{{ cfg.name | tr }}</span>
+          </div>
           @for (item of links(); track item[0]) {
             @if (
               item[0] === 'dashboard' ||
               item[0] === 'approvals' ||
               (item[0] === 'audit-log' && !s.can('approvals'))
             ) {
-              <small>{{ item[0] === 'dashboard' ? 'OPERATIONS' : 'GOVERNANCE' }}</small>
+              <small>{{ (item[0] === 'dashboard' ? 'OPERATIONS' : 'GOVERNANCE') | tr }}</small>
             }
             <a
               [routerLink]="'/' + item[0]"
               routerLinkActive="current"
               (click)="mobile() && drawer.close()"
-              ><i [ico]="item[2]"></i>{{ t.hindi() ? item[3] : item[1] }}
+              ><i [ico]="item[2]"></i>{{ item[1] | tr }}
               @if (item[0] === 'approvals' && s.pending().length) {
                 <span>{{ s.pending().length }}</span>
               }
@@ -64,67 +69,77 @@ const nav: [Action, string, string, string][] = [
             </a>
           }
           <div class="posting">
-            <div>{{ u().rank }} · {{ u().name }}</div>
+            <div>{{ u().rank | tr }} · {{ u().name }}</div>
             <div class="mono">{{ u().pisNumber }}</div>
-            {{ u().jurisdiction.scopeLevel }} · {{ scope() }}
+            {{ u().jurisdiction.scopeLevel | tr }} · {{ scope() | tr }}
           </div>
         </div></mat-sidenav
       >
       <mat-sidenav-content>
         <mat-toolbar class="no-print"
-          ><button aria-label="Menu" class="icon" (click)="drawer.toggle()">
+          ><button [attr.aria-label]="'Menu' | tr" class="icon" (click)="drawer.toggle()">
             <i ico="menu"></i>
           </button>
-          <h3 class="grow">{{ page() }}</h3>
+          <h3 class="grow">{{ page() | tr }}</h3>
           <button
             class="quick"
-            aria-label="Search workspace"
-            title="Search workspace (Ctrl+K)"
+            [attr.aria-label]="'Search workspace' | tr"
+            [title]="'Search workspace (Ctrl+K)' | tr"
             (click)="search()"
           >
-            <i ico="search"></i><span>Search</span><kbd>Ctrl K</kbd>
+            <i ico="search"></i><span>{{ 'Search' | tr }}</span
+            ><kbd>Ctrl K</kbd>
           </button>
-          <small class="mono desktop">{{ clock() }} IST</small>
-          <span class="pill WARNING desktop">RESTRICTED</span>
-          <button class="link desktop" aria-label="Language" (click)="t.hindi.set(!t.hindi())">
-            {{ t.hindi() ? 'EN' : 'हिं' }}
-          </button>
+          <small class="mono desktop">{{ clock() }} {{ 'IST' | tr }}</small>
+          <span class="pill WARNING desktop">{{ 'RESTRICTED' | tr }}</span>
+          <language-toggle />
           <theme-toggle />
-          <button class="icon bell" aria-label="Alerts" [matMenuTriggerFor]="notifications">
+          <button
+            class="icon bell"
+            [attr.aria-label]="'Alerts' | tr"
+            [matMenuTriggerFor]="notifications"
+          >
             <i ico="bell"></i>
             @if (s.unread().length) {
               <b>{{ s.unread().length }}</b>
             }
           </button>
-          <button class="avatar" aria-label="Officer profile" [matMenuTriggerFor]="profile">
+          <button
+            class="avatar"
+            [attr.aria-label]="'Officer profile' | tr"
+            [matMenuTriggerFor]="profile"
+          >
             {{ u().name[0] }}
           </button>
         </mat-toolbar>
         <mat-menu #notifications
           ><div class="menu">
             <alert-list [compact]="true" />
-            <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center">
-              <a routerLink="/alerts">Open Alerts Center ↗</a>
+            <div
+              style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center"
+            >
+              <a routerLink="/alerts">{{ 'Open Alerts Center ↗' | tr }}</a>
             </div>
-          </div
-        ></mat-menu>
+          </div></mat-menu
+        >
         <mat-menu #profile
           ><div class="menu stack">
-            <strong>{{ u().name }} · {{ u().rank }}</strong
+            <strong>{{ u().name }} · {{ u().rank | tr }}</strong
             ><small
-              >{{ u().unit }} · {{ scope() }}<br />{{ u().clearanceLevel }} ·
+              >{{ u().unit | tr }} · {{ scope() | tr }}<br />{{ u().clearanceLevel | tr }} ·
               {{ u().pisNumber }}</small
             >
             @if (s.can('post')) {
               <label
-                >District filter<select
+                >{{ 'District filter' | tr
+                }}<select
                   [value]="s.filter()"
                   (click)="$event.stopPropagation()"
                   (change)="change($event)"
                 >
-                  <option value="">Whole posting</option>
+                  <option value="">{{ 'Whole posting' | tr }}</option>
                   @for (d of districts(); track d) {
-                    <option>{{ d }}</option>
+                    <option [value]="d">{{ d | tr }}</option>
                   }
                 </select></label
               >
@@ -132,13 +147,13 @@ const nav: [Action, string, string, string][] = [
             @if (!t.prefersStatic()) {
               <button [attr.aria-pressed]="t.motion()" (click)="t.paused.set(!t.paused())">
                 <i [ico]="t.motion() ? 'pause' : 'play'"></i
-                >{{ t.motion() ? 'Pause animations' : 'Enable animations' }}
+                >{{ (t.motion() ? 'Pause animations' : 'Enable animations') | tr }}
               </button>
             }
-            <button (click)="s.logout()"><i ico="log-out"></i>Log out</button>
+            <button (click)="s.logout()"><i ico="log-out"></i>{{ 'Log out' | tr }}</button>
           </div></mat-menu
         >
-        <div class="banner mono">{{ cfg.banner }}</div>
+        <div class="banner mono">{{ cfg.banner | tr }}</div>
         <main><router-outlet (activate)="top()" /></main> </mat-sidenav-content
     ></mat-sidenav-container>
   }`,
@@ -162,7 +177,9 @@ const nav: [Action, string, string, string][] = [
       padding: 24px 14px 16px;
     }
     .brand {
-      font-size: 23px;
+      font-size: 15px;
+      line-height: 1.35;
+      text-wrap: balance;
       padding-left: 10px;
       margin-bottom: 16px;
     }
@@ -322,6 +339,7 @@ export class Shell {
   cfg = APP_CONSTANTS;
   u = this.s.user;
   t = inject(ThemeService);
+  language = inject(Language);
   router = inject(Router);
   dialogs = inject(MatDialog);
   mobile = toSignal(
@@ -338,9 +356,7 @@ export class Shell {
     { initialValue: this.router.url },
   );
   links = computed(() => nav.filter((i) => this.s.can(i[0])));
-  page = computed(
-    () => nav.find((i) => this.url().startsWith('/' + i[0]))?.[this.t.hindi() ? 3 : 1],
-  );
+  page = computed(() => nav.find((i) => this.url().startsWith('/' + i[0]))?.[1]);
   districts = computed(() => [...new Set(this.s.base().map((c) => c.homeJurisdiction.district))]);
   scope = computed(() => {
     const j = this.u().jurisdiction;
@@ -357,22 +373,20 @@ export class Shell {
       }[j.scopeLevel]
     );
   });
-  clock = toSignal(
-    timer(0, 1000).pipe(
-      map(() =>
-        new Date().toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-          timeZone: 'Asia/Kolkata',
-        }),
-      ),
-    ),
-  );
+  private tick = toSignal(timer(0, 1000), { initialValue: 0 });
+  clock = computed(() => {
+    this.tick();
+    return new Date().toLocaleString(this.language.locale(), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Kolkata',
+    });
+  });
   top() {
     document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
   }
@@ -386,7 +400,7 @@ export class Shell {
       width: '590px',
       maxWidth: '94vw',
       autoFocus: 'input',
-      ariaLabel: 'Search workspace',
+      ariaLabel: this.language.text('Search workspace'),
     });
   }
   hotkey(e: KeyboardEvent) {

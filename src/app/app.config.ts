@@ -1,4 +1,10 @@
-import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { Language } from './core/language';
+import {
+  ApplicationConfig,
+  provideAppInitializer,
+  inject,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { tap } from 'rxjs';
@@ -23,6 +29,9 @@ const api: HttpInterceptorFn = (req, next) => {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAppInitializer(() =>
+      inject(Language).setHindi(localStorage.getItem('netra.language') === 'hi-IN'),
+    ),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([api])),
   ],

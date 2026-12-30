@@ -277,3 +277,56 @@ test('animation preference and replay controls on a phone', async ({ page: p }) 
     await p.locator('mat-sidenav-content').evaluate((el) => el.scrollWidth),
   ).toBeLessThanOrEqual(375);
 });
+
+test('Hindi persists on mobile and switches back without resetting dashboard filters', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 375, height: 750 });
+  await p.goto('/login');
+  await p.getByRole('button', { name: 'Language' }).click();
+  await expect(p.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(p.getByRole('heading', { name: 'अधिकारी लॉगिन' })).toBeVisible();
+  await p.getByRole('button', { name: 'प्रमाणित करें' }).click();
+  await expect(p.getByRole('alert')).toHaveText('अपनी बैज आईडी और पासवर्ड दर्ज करें।');
+  await p.getByRole('button', { name: 'एसपी / डीसीपी' }).click();
+  await p.getByRole('button', { name: 'प्रमाणित करें' }).click();
+  await expect(p.getByRole('heading', { name: 'कमांड सेंटर' })).toBeVisible();
+  await p.reload();
+  await expect(p.getByText('निगरानी में व्यक्ति', { exact: true })).toBeVisible();
+  await p.getByRole('button', { name: '7 दिन', exact: true }).click();
+  await expect(p.getByRole('heading', { name: 'लोकेशन · 7 दिन' })).toBeVisible();
+  expect(
+    await p.locator('mat-sidenav-content').evaluate((el) => el.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await p.getByRole('button', { name: 'भाषा' }).click();
+  await expect(p.getByRole('button', { name: '7D', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(p.getByRole('heading', { name: 'Command center' })).toBeVisible();
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('Hindi search, dialogs and filters keep their original record values', async ({ page: p }) => {
+  await login(p);
+  await p.getByRole('button', { name: 'Language' }).click();
+  await expect(p.getByText('मुंबई अपराध शाखा', { exact: false }).first()).toBeVisible();
+  await p.keyboard.press('Control+k');
+  const search = p.getByRole('combobox', { name: 'कार्यस्थान में खोजें' });
+  await search.fill('व्यक्ति रजिस्टर');
+  await search.press('Enter');
+  await expect(p).toHaveURL(/criminals$/);
+  await expect(p.locator('mat-paginator')).toContainText('प्रति पृष्ठ रिकॉर्ड');
+  await p.getByTitle('नई लोकेशन दर्ज करें').first().click();
+  const dialog = p.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: /स्रोत/ }).selectOption({ label: 'आईपीडीआर / साइबर' });
+  await expect(dialog.getByRole('combobox', { name: /स्रोत/ })).toHaveValue('IPDR / Cyber');
+  await dialog.getByRole('button', { name: 'रद्द करें' }).click();
+  await p.goto('/alerts');
+  await p.getByLabel('सभी गंभीरता स्तर').selectOption({ label: 'अति गंभीर' });
+  await expect(p.locator('.alert-card')).toHaveCount(1);
+  await expect(p.locator('.alert-card')).toContainText('ज़मानत का उल्लंघन');
+  await p.getByRole('button', { name: 'भाषा' }).click();
+  await expect(p.getByLabel('All severities')).toHaveValue('CRITICAL');
+  await expect(p.locator('.alert-card')).toHaveCount(1);
+});

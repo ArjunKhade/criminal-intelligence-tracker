@@ -12,6 +12,7 @@ import {
   signal,
   effect,
 } from '@angular/core';
+import { Language } from '../core/language';
 import { Router } from '@angular/router';
 import { Criminal, Point, SightingPoint, Geofence } from '../core/models';
 import { estimate, intersections } from '../core/geo.utils';
@@ -19,6 +20,8 @@ import { ThemeService } from './ui';
 
 const L = (window as unknown as { L: typeof import('leaflet') }).L;
 
+// Leaflet Draw reads a shared dictionary when each toolbar is created.
+const drawDefaults = structuredClone(L.drawLocal.draw);
 const bases: Record<string, [string, string, string?]> = {
   Street: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap contributors'],
   Dark: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap contributors'],
@@ -52,6 +55,7 @@ export const overlays = [
   styles: ':host{display:block;height:320px;border-radius:10px;overflow:hidden;min-width:0}',
 })
 export class MapView {
+  private language = inject(Language);
   list = input<Criminal[]>([]);
   fences = input<Geofence[]>([]);
   overview = input(false);
@@ -89,32 +93,46 @@ export class MapView {
         ...(subdomains ? { subdomains } : {}),
       }).addTo(this.map);
     });
+    effect((cleanup) => {
+      if (!this.ready()) return;
+      const zoom = L.control
+        .zoom({
+          zoomInTitle: this.language.text('Zoom in'),
+          zoomOutTitle: this.language.text('Zoom out'),
+        })
+        .addTo(this.map);
+      cleanup(() => zoom.remove());
+      if (!this.draw()) return;
+      const localize = (key: string, value: unknown) =>
+        typeof value === 'string' ? this.language.text(value) : value;
+      L.drawLocal.draw = JSON.parse(JSON.stringify(drawDefaults, localize));
+      const toolbar = new L.Control.Draw({
+        draw: {
+          marker: false,
+          circlemarker: false,
+          polyline: false,
+          rectangle: false,
+          polygon: { allowIntersection: false },
+          circle: {},
+        },
+      }).addTo(this.map);
+      cleanup(() => toolbar.remove());
+    });
     effect(() => {
       if (this.ready()) this.render();
     });
   }
 
   ngAfterViewInit() {
-    this.map = L.map(this.el.nativeElement, { scrollWheelZoom: false, maxZoom: 18 }).setView(
-      [22, 80],
-      4,
-    );
+    this.map = L.map(this.el.nativeElement, {
+      zoomControl: false,
+      scrollWheelZoom: false,
+      maxZoom: 18,
+    }).setView([22, 80], 4);
     this.group = L.layerGroup().addTo(this.map);
     this.observer = new ResizeObserver(() => this.map.invalidateSize());
     this.observer.observe(this.el.nativeElement);
     if (this.draw()) {
-      this.map.addControl(
-        new L.Control.Draw({
-          draw: {
-            marker: false,
-            circlemarker: false,
-            polyline: false,
-            rectangle: false,
-            polygon: { allowIntersection: false },
-            circle: {},
-          },
-        }),
-      );
       this.map.on('draw:created', (e) => {
         const l = (e as L.LeafletEvent & { layer: L.Layer }).layer;
         if (l instanceof L.Circle)
@@ -132,20 +150,21 @@ export class MapView {
 
   private popup(c: Criminal, p: SightingPoint): HTMLElement {
     // Leaflet owns this DOM outside Angular's templates. Keep record values in textContent.
+    const t = (label: string) => this.language.text(label);
     const wrap = document.createElement('div');
     wrap.className = 'nt-popup';
     const head = document.createElement('div');
     head.className = 'nt-popup-head';
     const title = document.createElement('strong');
-    title.textContent = `${c.alias} · ${p.city}`;
+    title.textContent = `${c.alias} · ${t(p.city)}`;
     const chip = document.createElement('span');
     chip.className = `pill ${c.threatLevel}`;
-    chip.textContent = c.threatLevel;
+    chip.textContent = t(c.threatLevel);
     head.append(title, chip);
 
     const meta = document.createElement('div');
     meta.className = 'nt-popup-meta';
-    const ist = new Date(p.timestamp).toLocaleString('en-IN', {
+    const ist = new Date(p.timestamp).toLocaleString(this.language.locale(), {
       timeZone: 'Asia/Kolkata',
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -155,18 +174,18 @@ export class MapView {
       div.textContent = text;
       meta.append(div);
     };
-    addLine(`${p.district}, ${p.state} • ${ist} IST`);
-    addLine(`Source: ${p.source} • Confidence: ${p.confidence}%`);
-    if (p.vehiclePlate) addLine(`Vehicle: ${p.vehiclePlate}`);
-    if (p.legalRefNumber) addLine(`Auth Ref: ${p.legalRefNumber}`);
+    addLine(`${t(p.district)}, ${t(p.state)} • ${ist} ${t('IST')}`);
+    addLine(`${t('Source')}: ${t(p.source)} • ${t('Confidence')}: ${p.confidence}%`);
+    if (p.vehiclePlate) addLine(`${t('Vehicle')}: ${p.vehiclePlate}`);
+    if (p.legalRefNumber) addLine(`${t('Auth Ref')}: ${p.legalRefNumber}`);
     const act = document.createElement('div');
     act.className = 'nt-popup-act';
-    act.textContent = p.activity;
+    act.textContent = t(p.activity);
 
     const a = document.createElement('a');
     a.href = '/criminals/' + encodeURIComponent(c.id);
     a.className = 'nt-popup-link';
-    a.textContent = 'Open Full Dossier ↗';
+    a.textContent = t('Open Full Dossier') + ' ↗';
     a.addEventListener('click', (ev) => {
       ev.preventDefault();
       this.router.navigate(['/criminals', c.id]);
@@ -203,7 +222,7 @@ export class MapView {
             '</div>',
           iconSize: [24, 24],
         });
-        const marker = L.marker(p, { icon, title: c.alias + ' · ' + p.city })
+        const marker = L.marker(p, { icon, title: c.alias + ' · ' + this.language.text(p.city) })
           .bindPopup(() => this.popup(c, p), { minWidth: 220, maxWidth: 280 })
           .addTo(cluster ?? this.group);
         this.markers.set(p.id, marker);
@@ -238,7 +257,7 @@ export class MapView {
         const end = estimate(c.history);
         L.polyline([c.history[0], end], { color, dashArray: '4 7' }).addTo(this.group);
         L.circle(end, { radius: 40000, color })
-          .bindTooltip('ESTIMATED — NOT CONFIRMED SIGHTING')
+          .bindTooltip(this.language.text('ESTIMATED — NOT CONFIRMED SIGHTING'))
           .addTo(this.group);
         this.bounds.extend(end);
       }
@@ -253,7 +272,7 @@ export class MapView {
     if (on('Intersections'))
       for (const x of intersections(this.list(), this.radius(), this.hours())) {
         const label = document.createElement('span');
-        label.textContent = `${x.a.alias} × ${x.b.alias} (${x.distance.toFixed(1)} km · ${x.delta.toFixed(1)} h)`;
+        label.textContent = `${x.a.alias} × ${x.b.alias} (${x.distance.toFixed(1)} ${this.language.text('km ·')} ${x.delta.toFixed(1)} ${this.language.text('h')})`;
         L.circleMarker(x.p, { radius: 15, color: '#ed9600', weight: 4, fillOpacity: 0.3 })
           .bindTooltip(label)
           .addTo(this.group);
@@ -271,7 +290,7 @@ export class MapView {
             ? L.circle(g.center!, { ...opts, radius: g.radius! })
             : L.polygon(g.coordinates!, opts);
         const text = document.createElement('span');
-        text.textContent = g.name;
+        text.textContent = this.language.text(g.name);
         shape.bindTooltip(text).addTo(this.group);
         if (this.draw() || !this.list().length) this.bounds.extend(shape.getBounds());
       }
@@ -310,8 +329,7 @@ export class MapView {
       }).addTo(this.map);
     else this.beacon.setLatLng(p);
     const path = [...previous, p];
-    if (!this.trail)
-      this.trail = L.polyline(path, { color: '#08e6ff', weight: 4 }).addTo(this.map);
+    if (!this.trail) this.trail = L.polyline(path, { color: '#08e6ff', weight: 4 }).addTo(this.map);
     else this.trail.setLatLngs(path);
     if (follow) this.map.panTo(p, { animate: false });
   }

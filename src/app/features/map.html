@@ -1,10 +1,10 @@
 <div class="stack">
   <div class="between">
-    <h1>Tactical map</h1>
+    <h1>{{ 'Tactical map' | tr }}</h1>
     <div class="row">
-      <button class="mobile" (click)="expanded.set(!expanded())">Dossier</button>
+      <button class="mobile" (click)="expanded.set(!expanded())">{{ 'Dossier' | tr }}</button>
       @if (s.can('compare')) {
-        <button class="primary" (click)="choose()">Select subjects</button>
+        <button class="primary" (click)="choose()">{{ 'Select subjects' | tr }}</button>
       }
     </div>
   </div>
@@ -12,7 +12,7 @@
     <div class="layout">
       <aside class="panel side stack" [class.expanded]="expanded()">
         <select
-          aria-label="Active subject"
+          [attr.aria-label]="'Active subject' | tr"
           [value]="c.id"
           (change)="focus.set($any($event.target).value)"
         >
@@ -31,15 +31,17 @@
             <a [routerLink]="['/criminals', c.id]" class="alias-link">{{ c.alias }} ↗</a>
             <small>{{ c.fullName }} · {{ c.id }}</small>
           </div>
-          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel | tr }}</span>
         </div>
         <div class="row profile-chips">
-          <span class="pill">{{ c.status }}</span>
-          <span class="pill WARNING">{{ c.warrantStatus }}</span>
+          <span class="pill">{{ c.status | tr }}</span>
+          <span class="pill WARNING">{{ c.warrantStatus | tr }}</span>
         </div>
         <div class="metrics">
-          <span>{{ metrics().distance }} km</span><span>{{ metrics().speed }} km/h</span
-          ><span>{{ metrics().cities }} cities</span><span>{{ metrics().days }} days</span>
+          <span>{{ metrics().distance }} {{ 'km' | tr }}</span
+          ><span>{{ metrics().speed }} {{ 'km/h' | tr }}</span
+          ><span>{{ metrics().cities }} {{ 'cities' | tr }}</span
+          ><span>{{ metrics().days }} {{ 'days' | tr }}</span>
         </div>
         <div class="actions">
           @for (n of [1, 7, 14, 0]; track n) {
@@ -47,14 +49,14 @@
               [class.active]="days() === n && !dates().from && !dates().to"
               (click)="preset(n)"
             >
-              {{ n === 0 ? 'All' : n === 1 ? '24h' : n + 'd' }}
+              {{ (n === 0 ? 'All' : n === 1 ? '24h' : n + 'd') | tr }}
             </button>
           }
         </div>
         <div class="row range" [formGroup]="form" (change)="days.set(0)">
-          <input type="date" aria-label="From" formControlName="from" /><input
+          <input type="date" [attr.aria-label]="'From' | tr" formControlName="from" /><input
             type="date"
-            aria-label="To"
+            [attr.aria-label]="'To' | tr"
             formControlName="to"
           />
         </div>
@@ -63,7 +65,7 @@
             t of s.field() ? ['Timeline'] : ['Timeline', 'Case diary', 'Network', 'Evidence'];
             track t
           ) {
-            <button [class.active]="tab() === t" (click)="tab.set(t)">{{ t }}</button>
+            <button [class.active]="tab() === t" (click)="tab.set(t)">{{ t | tr }}</button>
           }
         </div>
         @if (tab() === 'Timeline') {
@@ -75,13 +77,15 @@
                 [class.current]="p.id === point()?.id"
                 (click)="jump(c.history.length - 1 - $index, true)"
               >
-                {{ p.city }}<small>{{ p.timestamp | ist }} · {{ p.source }}</small>
+                {{ p.city | tr }}<small>{{ p.timestamp | ist }} · {{ p.source | tr }}</small>
                 @if (dwell(p, c.history[$index + 1]); as d) {
-                  <span class="pill WARNING">Dwell {{ d.toFixed(1) }} h</span>
+                  <span class="pill WARNING"
+                    >{{ 'Dwell' | tr }} {{ d.toFixed(1) }} {{ 'h' | tr }}</span
+                  >
                 }
               </button>
             } @empty {
-              <p class="empty">No sightings in range</p>
+              <p class="empty">{{ 'No sightings in range' | tr }}</p>
             }
           </div>
         } @else {
@@ -92,15 +96,15 @@
         <div class="between controls">
           <div class="actions">
             <select
-              aria-label="Base layer"
+              [attr.aria-label]="'Base layer' | tr"
               [value]="base()"
               (change)="base.set($any($event.target).value)"
             >
               @for (b of ['Street', 'Dark', 'Satellite', 'Terrain']; track b) {
-                <option [selected]="b === base()">{{ b }}</option>
+                <option [value]="b" [selected]="b === base()">{{ b | tr }}</option>
               }
             </select>
-            <button [matMenuTriggerFor]="menu"><i ico="layers"></i>Layers</button>
+            <button [matMenuTriggerFor]="menu"><i ico="layers"></i>{{ 'Layers' | tr }}</button>
             <mat-menu #menu
               ><div class="options" (click)="$event.stopPropagation()">
                 @for (l of options; track l) {
@@ -109,19 +113,19 @@
                       type="checkbox"
                       [checked]="layers().includes(l)"
                       (change)="layer(l)"
-                    />{{ l }}</label
+                    />{{ l | tr }}</label
                   >
                 }
               </div></mat-menu
             >
             @if (s.can('pdf', c)) {
               <button [matMenuTriggerFor]="exp" [disabled]="!c.history.length">
-                <i ico="download"></i>Export
+                <i ico="download"></i>{{ 'Export' | tr }}
               </button>
             }
             <mat-menu #exp>
               @for (t of s.can('export', c) ? ['PDF', 'CSV', 'GeoJSON'] : ['PDF']; track t) {
-                <button mat-menu-item (click)="exports.run(c, t)">{{ t }}</button>
+                <button mat-menu-item (click)="exports.run(c, t)">{{ t | tr }}</button>
               }
             </mat-menu>
           </div>
@@ -130,21 +134,25 @@
               class="icon"
               [attr.aria-pressed]="following()"
               [class.active]="following()"
-              title="Follow replay"
+              [title]="'Follow replay' | tr"
               (click)="follow()"
             >
               <i ico="navigation"></i>
             </button>
-            <button class="icon" title="Fit to route" (click)="following.set(false); map()?.fit()">
+            <button
+              class="icon"
+              [title]="'Fit to route' | tr"
+              (click)="following.set(false); map()?.fit()"
+            >
               <i ico="focus"></i></button
             ><button
               class="icon"
-              title="Locate last seen"
+              [title]="'Locate last seen' | tr"
               [disabled]="!c.history.length"
               (click)="map()?.focus(c.history[0])"
             >
               <i ico="locate-fixed"></i></button
-            ><button class="icon" title="Fullscreen" (click)="full.set(!full())">
+            ><button class="icon" [title]="'Fullscreen' | tr" (click)="full.set(!full())">
               <i [ico]="full() ? 'minimize' : 'maximize'"></i>
             </button>
           </div>
@@ -156,9 +164,9 @@
             </button>
           }
           @if (selected().length > 1) {
-            <button (click)="inspect()">Intersections ({{ matches().length }})</button
-            ><button title="Intersection limits" (click)="configure()">
-              {{ km() }} km / {{ hours() }} h
+            <button (click)="inspect()">{{ 'Intersections (' | tr }}{{ matches().length }})</button
+            ><button [title]="'Intersection limits' | tr" (click)="configure()">
+              {{ km() }} {{ 'km /' | tr }} {{ hours() }} {{ 'h' | tr }}
             </button>
           }
         </div>
@@ -172,13 +180,15 @@
           [hours]="hours()"
         />
         @if (layers().includes('Estimate')) {
-          <small class="WARNING">ESTIMATED — NOT CONFIRMED SIGHTING · 4 h projection ±40 km</small>
+          <small class="WARNING">{{
+            'ESTIMATED — NOT CONFIRMED SIGHTING · 4 h projection ±40 km' | tr
+          }}</small>
         }
         @if (point(); as p) {
           <div class="row play">
             <button
               class="icon"
-              title="Previous sighting"
+              [title]="'Previous sighting' | tr"
               [disabled]="progress() === 0"
               (click)="jump(progress() % 1 ? index() : index() - 1)"
             >
@@ -187,19 +197,21 @@
             <button
               class="icon"
               [disabled]="route().length < 2"
-              [title]="playing() ? 'Pause' : 'Play'"
+              [title]="(playing() ? 'Pause' : 'Play') | tr"
               (click)="play()"
             >
               <i [ico]="playing() ? 'pause' : 'play'"></i></button
             ><button
               class="icon"
-              title="Next sighting"
+              [title]="'Next sighting' | tr"
               [disabled]="index() >= route().length - 1"
               (click)="jump(index() + 1)"
             >
               <i ico="step-forward"></i>
             </button>
-            <button class="icon" title="Stop" (click)="stop()"><i ico="square"></i></button>
+            <button class="icon" [title]="'Stop' | tr" (click)="stop()">
+              <i ico="square"></i>
+            </button>
             <mat-slider
               [disabled]="route().length < 2"
               [min]="0"
@@ -207,11 +219,14 @@
               [step]="0.001"
               ><input
                 matSliderThumb
-                aria-label="Replay"
+                [attr.aria-label]="'Replay' | tr"
                 [value]="progress()"
                 (input)="pause(); seek(+$any($event.target).value)"
             /></mat-slider>
-            <select aria-label="Speed" (change)="speed.set(+$any($event.target).value)">
+            <select
+              [attr.aria-label]="'Speed' | tr"
+              (change)="speed.set(+$any($event.target).value)"
+            >
               @for (n of [1, 2, 5, 10]; track n) {
                 <option [value]="n">{{ n }}×</option>
               }
@@ -219,20 +234,22 @@
           </div>
           <div class="reading between">
             <div>
-              <b>{{ c.alias }} · {{ p.city }}</b>
+              <b>{{ c.alias }} · {{ p.city | tr }}</b>
               @if (progress() % 1 && route()[index() + 1]; as next) {
-                → {{ next.city }}
+                → {{ next.city | tr }}
               }
-              <small>{{ p.timestamp | ist }} IST · {{ p.source }}</small>
+              <small>{{ p.timestamp | ist }} {{ 'IST ·' | tr }} {{ p.source | tr }}</small>
             </div>
-            <div class="mono">{{ travelled() }} km · {{ index() + 1 }} / {{ route().length }}</div>
+            <div class="mono">
+              {{ travelled() }} {{ 'km ·' | tr }} {{ index() + 1 }} / {{ route().length }}
+            </div>
           </div>
         } @else {
-          <small>No sightings in range</small>
+          <small>{{ 'No sightings in range' | tr }}</small>
         }
       </section>
     </div>
   } @else {
-    <p class="panel empty">No authorized routes selected</p>
+    <p class="panel empty">{{ 'No authorized routes selected' | tr }}</p>
   }
 </div>

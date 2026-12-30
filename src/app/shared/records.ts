@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../core/language';
 import { Component, ChangeDetectionStrategy, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,7 @@ import { Icon, Ist, TimeAgo } from './ui';
 import { Dialogs, area, check, field, pick } from './dialog';
 @Component({
   selector: 'record-panel',
-  imports: [RouterLink, ReactiveFormsModule, Icon, Ist, TimeAgo],
+  imports: [TranslatePipe, RouterLink, ReactiveFormsModule, Icon, Ist, TimeAgo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './records.html',
   styles:
@@ -70,13 +71,7 @@ export class Records {
           supervisorRemarks: review ? mask(v.content) : undefined,
           replacesEntryId: v.replaces,
           createdAt: now(),
-          tags: [
-            review
-              ? 'Review'
-              : this.s.field()
-                ? 'Field note'
-                : 'Entry',
-          ],
+          tags: [review ? 'Review' : this.s.field() ? 'Field note' : 'Entry'],
         }),
       c,
     );

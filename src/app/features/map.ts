@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../core/language';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,30 +25,30 @@ import { Criminal } from '../core/models';
 import { Dialogs, multi, num } from '../shared/dialog';
 import { subjectsOptions } from '../core/subjects';
 @Component({
-  imports: [Ist],
+  imports: [TranslatePipe, Ist],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section style="padding:22px;overflow:auto">
     <div class="between">
-      <h2>Intersections · {{ rows.length }}</h2>
-      <button (click)="ref.close()">Close</button>
+      <h2>{{ 'Intersections ·' | tr }} {{ rows.length }}</h2>
+      <button (click)="ref.close()">{{ 'Close' | tr }}</button>
     </div>
     @for (r of rows; track $index) {
       <div class="item stack">
         <strong
-          >{{ r.a.alias }} × {{ r.b.alias }} · {{ r.distance.toFixed(2) }} km ·
-          {{ r.delta.toFixed(1) }} h</strong
+          >{{ r.a.alias }} × {{ r.b.alias }} · {{ r.distance.toFixed(2) }} {{ 'km ·' | tr }}
+          {{ r.delta.toFixed(1) }} {{ 'h' | tr }}</strong
         >
         @for (p of [r.p, r.q]; track p.id) {
           <div>
-            {{ p.city }} · {{ p.activity }}<br /><small
+            {{ p.city | tr }} · {{ p.activity | tr }}<br /><small
               >{{ p.timestamp | ist }} · {{ p.lat }}, {{ p.lng }}</small
             >
           </div>
         }
-        <button (click)="ref.close($index)">Locate meeting</button>
+        <button (click)="ref.close($index)">{{ 'Locate meeting' | tr }}</button>
       </div>
     } @empty {
-      <p class="empty">No intersections within the selected limits.</p>
+      <p class="empty">{{ 'No intersections within the selected limits.' | tr }}</p>
     }
   </section>`,
 })
@@ -57,6 +58,7 @@ class Meetings {
 }
 @Component({
   imports: [
+    TranslatePipe,
     MatSliderModule,
     MatMenuModule,
     ReactiveFormsModule,

@@ -1,3 +1,4 @@
+import { Language } from '../core/language';
 import { Component, ChangeDetectionStrategy, computed, input, inject, output } from '@angular/core';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -39,20 +40,26 @@ export function count<T>(arr: T[], fn: (v: T) => string) {
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template:
-    '<div echarts (chartClick)="select.emit($event.name)" [options]="options()" [style.height.px]="height()"></div>',
+    '<div echarts (chartClick)="selectPoint($event.dataIndex)" [options]="options()" [style.height.px]="height()"></div>',
 })
 export class Chart {
+  private language = inject(Language);
   select = output<string>();
   data = input<Record<string, number>>({});
   kind = input('bar');
   height = input(220);
   custom = input<echarts.EChartsCoreOption>();
   theme = inject(ThemeService);
+  // Drill-down filters use the original key even when ECharts displays a translated label.
+  selectPoint(index: number) {
+    const key = Object.keys(this.data())[index];
+    if (key !== undefined) this.select.emit(key);
+  }
   options = computed(() => {
     const color = this.theme.dark() ? '#c4d5e8' : '#4b607a',
       type = this.kind(),
       values = Object.values(this.data()),
-      names = Object.keys(this.data()),
+      names = Object.keys(this.data()).map((key) => this.language.text(key)),
       horizontal = type === 'horizontal';
     const axis = {
         type: 'category',

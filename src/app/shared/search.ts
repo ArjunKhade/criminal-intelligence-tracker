@@ -1,3 +1,4 @@
+import { Language, TranslatePipe } from '../core/language';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -23,15 +24,15 @@ interface Hit {
   terms?: string;
 }
 @Component({
-  imports: [ReactiveFormsModule, Icon],
+  imports: [TranslatePipe, ReactiveFormsModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="searchbar">
       <i ico="search"></i>
       <input
         type="search"
-        aria-label="Search workspace"
-        placeholder="Search subjects, FIRs and pages"
+        [attr.aria-label]="'Search workspace' | tr"
+        [placeholder]="'Search subjects, FIRs and pages' | tr"
         role="combobox"
         aria-controls="hits"
         aria-expanded="true"
@@ -40,9 +41,11 @@ interface Hit {
         (input)="index.set(0)"
         (keydown)="key($event)"
       />
-      <button class="icon" aria-label="Close search" (click)="ref.close()"><i ico="x"></i></button>
+      <button class="icon" [attr.aria-label]="'Close search' | tr" (click)="ref.close()">
+        <i ico="x"></i>
+      </button>
     </div>
-    <div class="results" id="hits" role="listbox" aria-label="Search results">
+    <div class="results" id="hits" role="listbox" [attr.aria-label]="'Search results' | tr">
       @for (item of items(); track $index) {
         <div
           role="option"
@@ -58,12 +61,13 @@ interface Hit {
           ><i ico="corner-down-left"></i>
         </div>
       } @empty {
-        <p class="empty">No matching records in this posting</p>
+        <p class="empty">{{ 'No matching records in this posting' | tr }}</p>
       }
     </div>
     <footer class="between">
-      <small>↑ ↓ Navigate · Enter Open · Esc Close</small
-      ><small>{{ items().length }} results</small>
+      <small>{{ '↑ ↓ Navigate · Enter Open · Esc Close' | tr }}</small><small
+        >{{ items().length }} {{ 'results' | tr }}</small
+      >
     </footer>
   `,
   styles: `
@@ -120,6 +124,7 @@ interface Hit {
   `,
 })
 export class Search {
+  private language = inject(Language);
   private nav = inject<[Action, string, string, string][]>(MAT_DIALOG_DATA);
   private router = inject(Router);
   private store = inject(Store);
@@ -131,34 +136,31 @@ export class Search {
   index = signal(0);
   items = computed(() => {
     const words = this.query().toLowerCase().trim().split(/\s+/);
-    const subjects: Hit[] = this.store
-      .subjects()
-      .map((c) => ({
-        label: c.alias,
-        hint: c.fullName + ' · ' + c.id,
-        terms: c.history[0].city,
-        path: '/criminals/' + c.id,
-        icon: this.saved.has(c.id) ? 'bookmark-check' : 'user-round',
-      }));
+    const subjects: Hit[] = this.store.subjects().map((c) => ({
+      label: c.alias,
+      hint: c.fullName + ' · ' + c.id,
+      terms: c.history[0].city + ' ' + this.language.text(c.history[0].city),
+      path: '/criminals/' + c.id,
+      icon: this.saved.has(c.id) ? 'bookmark-check' : 'user-round',
+    }));
     const pages: Hit[] = this.nav
       .filter((n) => this.store.can(n[0]))
       .map(([path, label, icon, hi]) => ({
         path: '/' + path,
-        label,
+        label: this.language.text(label),
         icon,
-        hint: 'Page',
-        terms: hi,
+        hint: this.language.text('Page'),
+        terms: label + ' ' + hi,
       }));
     const cases: Hit[] = this.store.can('cases')
-      ? this.store
-          .cases()
-          .map((f) => ({
-            label: f.firNumber,
-            hint: 'FIR · ' + f.policeStation + ' · ' + f.district,
-            icon: 'folder-open',
-            path: '/cases',
-            params: { fir: f.firNumber },
-          }))
+      ? this.store.cases().map((f) => ({
+          label: f.firNumber,
+          hint: this.language.text('FIR · ' + f.policeStation + ' · ' + f.district),
+          terms: 'FIR ' + f.district,
+          icon: 'folder-open',
+          path: '/cases',
+          params: { fir: f.firNumber },
+        }))
       : [];
     return [
       ...subjects.filter((x) => x.icon === 'bookmark-check'),

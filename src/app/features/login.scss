@@ -1,3 +1,6 @@
+.mobile-name {
+  display: none;
+}
 .gate {
   min-height: 100svh;
   display: grid;
@@ -185,7 +188,10 @@ label {
   border: 1px solid transparent;
   border-radius: 8px;
   box-shadow: none;
-  transition: background 0.18s, border-color 0.18s, color 0.18s;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
 
   i {
     font-size: 22px;
@@ -303,14 +309,18 @@ footer i {
     position: absolute;
     top: 19px;
     right: 6%;
+    gap: 6px;
     width: auto;
     color: white;
   }
   .online {
     display: none;
   }
-  theme-toggle {
+  theme-toggle,
+  language-toggle {
+    color: var(--ink);
     background: var(--surface);
+    border-radius: 8px;
   }
   h2 {
     font-size: 28px;
@@ -322,6 +332,13 @@ footer i {
   .rule {
     margin-top: 24px;
   }
+  .mobile-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--blue);
+  }
   .roles {
     margin-top: 14px;
     gap: 7px;
@@ -329,6 +346,7 @@ footer i {
   .roles button {
     font-size: 11px;
     min-height: 64px;
+    white-space: normal;
   }
   .hint {
     font-size: 12px;
@@ -494,6 +512,7 @@ footer i {
 }
 @media (max-width: 900px) {
   .motion {
+    margin-right: 0;
     color: white;
   }
   .motion:hover {

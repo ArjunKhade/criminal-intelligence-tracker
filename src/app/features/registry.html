@@ -2,10 +2,15 @@
   <header class="between">
     <div>
       <h1>
-        {{ theme.hindi() ? 'विषय रजिस्टर' : 'Subject registry' }}
-        <small>{{ filtered().length }} {{ filtered().length === 1 ? 'record' : 'records' }}</small>
+        {{ 'Subject registry' | tr }}
+        <small
+          >{{ filtered().length }}
+          {{ (filtered().length === 1 ? 'record' : 'records') | tr }}</small
+        >
       </h1>
-      <small>Jurisdiction-scoped history-sheeters, accused &amp; persons of interest</small>
+      <small>{{
+        'Jurisdiction-scoped history-sheeters, accused & persons of interest' | tr
+      }}</small>
     </div>
     <div class="row">
       @if (selected.selected.length) {
@@ -13,7 +18,8 @@
           class="btn primary"
           routerLink="/map"
           [queryParams]="{ targetIds: selected.selected.join(',') }"
-          ><i ico="route"></i>Compare on Tactical Map ({{ selected.selected.length }})</a
+          ><i ico="route"></i>{{ 'Compare on Tactical Map (' | tr
+          }}{{ selected.selected.length }})</a
         >
       }
       <button
@@ -21,16 +27,17 @@
         [attr.aria-pressed]="onlySaved()"
         (click)="onlySaved.set(!onlySaved()); page.set(0)"
       >
-        <i [ico]="onlySaved() ? 'bookmark-check' : 'bookmark'"></i>Saved ({{ saved.list().length }})
+        <i [ico]="onlySaved() ? 'bookmark-check' : 'bookmark'"></i>{{ 'Saved (' | tr
+        }}{{ saved.list().length }})
       </button>
       @if (s.can('export')) {
-        <button (click)="exportRoster()" title="Export visible roster CSV">
+        <button (click)="exportRoster()" [title]="'Export visible roster CSV' | tr">
           <i ico="download"></i>CSV
         </button>
       }
       @if (s.can('register')) {
         <button class="primary" (click)="ops.edit()">
-          <i ico="plus"></i>{{ s.io() ? 'Draft subject' : 'Register subject' }}
+          <i ico="plus"></i>{{ (s.io() ? 'Draft subject' : 'Register subject') | tr }}
         </button>
       }
     </div>
@@ -42,30 +49,32 @@
         <i ico="search"></i
         ><input
           #search
-          aria-label="Search subjects"
-          placeholder="Search alias, name, ID, FIR, plate or gang  /"
+          [attr.aria-label]="'Search subjects' | tr"
+          [placeholder]="'Search alias, name, ID, FIR, plate or gang  /' | tr"
           formControlName="search"
         />
       </div>
       <div class="row">
         @if (!mobile()?.matches) {
-          <button type="button" [matMenuTriggerFor]="cols"><i ico="columns-3"></i>Columns</button>
+          <button type="button" [matMenuTriggerFor]="cols">
+            <i ico="columns-3"></i>{{ 'Columns' | tr }}
+          </button>
         }
         <mat-menu #cols>
           @for (col of columns.slice(1, -1); track col) {
             <label class="row column" (click)="$event.stopPropagation()"
               ><input type="checkbox" [checked]="shown().includes(col)" (change)="toggle(col)" />{{
-                col
+                col | tr
               }}</label
             >
           }
         </mat-menu>
         @if (hasFilters()) {
           <button type="button" class="link danger" (click)="clear()">
-            <i ico="x"></i>Clear filters
+            <i ico="x"></i>{{ 'Clear filters' | tr }}
           </button>
         } @else {
-          <button type="button" class="link" (click)="clear()">Clear filters</button>
+          <button type="button" class="link" (click)="clear()">{{ 'Clear filters' | tr }}</button>
         }
       </div>
     </div>
@@ -73,7 +82,7 @@
     <!-- Row 1: Category + Threat chips -->
     <div class="chip-row">
       <div class="chip-group">
-        <span class="group-lbl">CATEGORY:</span>
+        <span class="group-lbl">{{ 'CATEGORY:' | tr }}</span>
         @for (cat of categoryList; track cat) {
           <button
             type="button"
@@ -81,12 +90,12 @@
             [class.on]="form.controls.category.value === cat"
             (click)="toggleFilter('category', cat)"
           >
-            {{ cat }}
+            {{ cat | tr }}
           </button>
         }
       </div>
       <div class="chip-group">
-        <span class="group-lbl">THREAT:</span>
+        <span class="group-lbl">{{ 'THREAT:' | tr }}</span>
         @for (t of threatList; track t) {
           <button
             type="button"
@@ -95,7 +104,7 @@
             [class.on]="form.controls.threat.value === t"
             (click)="toggleFilter('threat', t)"
           >
-            {{ t }}
+            {{ t | tr }}
           </button>
         }
       </div>
@@ -104,7 +113,7 @@
     <!-- Row 2: Status + Warrant + Station -->
     <div class="chip-row">
       <div class="chip-group">
-        <span class="group-lbl">STATUS:</span>
+        <span class="group-lbl">{{ 'STATUS:' | tr }}</span>
         @for (st of statusList; track st) {
           <button
             type="button"
@@ -112,28 +121,28 @@
             [class.on]="form.controls.status.value === st"
             (click)="toggleFilter('status', st)"
           >
-            {{ st }}
+            {{ st | tr }}
           </button>
         }
       </div>
       <div class="row right-filters">
         <label class="inline-select"
-          >WARRANT
+          >{{ 'WARRANT' | tr }}
           <select formControlName="warrant">
-            <option value="">All</option>
-            <option value="Active warrants">Active warrants</option>
+            <option value="">{{ 'All' | tr }}</option>
+            <option value="Active warrants">{{ 'Active warrants' | tr }}</option>
             @for (w of warrantList; track w) {
-              <option [value]="w">{{ w }}</option>
+              <option [value]="w">{{ w | tr }}</option>
             }
           </select>
         </label>
         @if (stations().length > 1) {
           <label class="inline-select"
-            >STATION
+            >{{ 'STATION' | tr }}
             <select formControlName="station">
-              <option value="">All</option>
+              <option value="">{{ 'All' | tr }}</option>
               @for (st of stations(); track st) {
-                <option [value]="st">{{ st }}</option>
+                <option [value]="st">{{ st | tr }}</option>
               }
             </select>
           </label>
@@ -143,7 +152,7 @@
   </form>
 
   @if (!filtered().length) {
-    <div class="panel empty">No matching subjects</div>
+    <div class="panel empty">{{ 'No matching subjects' | tr }}</div>
   } @else if (mobile()?.matches) {
     @for (c of filtered(); track c.id) {
       <article class="panel stack card" (click)="openDossier(c.id)">
@@ -153,14 +162,14 @@
           />
         </header>
         <div class="row">
-          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span><span class="pill">{{
-            c.status
-          }}</span
-          ><span class="pill WARNING">{{ c.warrantStatus }}</span>
+          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel | tr }}</span><span
+            class="pill"
+            >{{ c.status | tr }}</span
+          ><span class="pill WARNING">{{ c.warrantStatus | tr }}</span>
         </div>
         <div class="between">
-          <small>{{ c.category }}</small><small>{{
-            s.open(c) ? c.history[0].city + ' · ' + (c.lastSeen | ago) : 'Restricted'
+          <small>{{ c.category | tr }}</small><small>{{
+            s.open(c) ? (c.history[0].city | tr) + ' · ' + (c.lastSeen | ago) : ('Restricted' | tr)
           }}</small>
         </div>
       </article>
@@ -172,35 +181,40 @@
           @for (col of columns; track col) {
             <ng-container [matColumnDef]="col"
               ><th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="col === 'Actions'">
-                {{ col }}
+                {{ col | tr }}
               </th>
-              <td mat-cell *matCellDef="let c" (click)="col === 'Actions' ? $event.stopPropagation() : null">
+              <td
+                mat-cell
+                *matCellDef="let c"
+                (click)="col === 'Actions' ? $event.stopPropagation() : null"
+              >
                 @switch (col) {
                   @case ('Subject') {
                     <ng-container *ngTemplateOutlet="identity; context: { $implicit: c }" />
                   }
                   @case ('Category') {
-                    <span class="pill cat-pill">{{ c.category }}</span>
+                    <span class="pill cat-pill">{{ c.category | tr }}</span>
                   }
                   @case ('Threat') {
-                    <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+                    <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel | tr }}</span>
                   }
                   @case ('Status') {
-                    <span class="pill">{{ c.status }}</span>
+                    <span class="pill">{{ c.status | tr }}</span>
                   }
                   @case ('Warrant') {
-                    <span [class]="c.warrantStatus === 'None' ? 'pill muted-pill' : 'pill WARNING'">{{
-                      c.warrantStatus
-                    }}</span>
+                    <span
+                      [class]="c.warrantStatus === 'None' ? 'pill muted-pill' : 'pill WARNING'"
+                      >{{ c.warrantStatus | tr }}</span
+                    >
                   }
                   @case ('FIRs') {
                     {{ s.open(c) ? c.linkedFirNumbers.length : '—' }}
                   }
                   @case ('Last seen') {
                     @if (s.open(c)) {
-                      {{ c.history[0].city }}<br /><small>{{ c.lastSeen | ago }}</small>
+                      {{ c.history[0].city | tr }}<br /><small>{{ c.lastSeen | ago }}</small>
                     } @else {
-                      Restricted
+                      {{ 'Restricted' | tr }}
                     }
                   }
                   @case ('Actions') {
@@ -234,7 +248,7 @@
     @if (s.can('compare') && s.open(c)) {
       <input
         type="checkbox"
-        [attr.aria-label]="'Compare ' + c.alias"
+        [attr.aria-label]="'Compare ' + c.alias | tr"
         [checked]="selected.isSelected(c.id)"
         (change)="select(c.id)"
       />
@@ -247,7 +261,7 @@
     >
     <div class="who">
       <a [routerLink]="['/criminals', c.id]">{{ c.alias }}</a><small>{{
-        s.open(c) ? c.fullName : 'Restricted record'
+        s.open(c) ? c.fullName : ('Restricted record' | tr)
       }}</small>
     </div>
   </div></ng-template
@@ -255,26 +269,30 @@
 <ng-template #buttons let-c
   ><div class="actions">
     @if (s.open(c)) {
-      <a title="Track on Map" class="icon" routerLink="/map" [queryParams]="{ targetIds: c.id }"
+      <a
+        [title]="'Track on Map' | tr"
+        class="icon"
+        routerLink="/map"
+        [queryParams]="{ targetIds: c.id }"
         ><i ico="map"></i
       ></a>
       @if (s.can('sight', c)) {
-        <button class="icon" title="Log Next Sighting" (click)="ops.sight(c)">
+        <button class="icon" [title]="'Log Next Sighting' | tr" (click)="ops.sight(c)">
           <i ico="map-pin-plus"></i>
         </button>
       }
       @if (s.can('link', c)) {
-        <button class="icon" title="Link Gang Associate" (click)="ops.link(c)">
+        <button class="icon" [title]="'Link Gang Associate' | tr" (click)="ops.link(c)">
           <i ico="network"></i>
         </button>
       }
       @if (s.can('edit', c)) {
-        <button class="icon" title="Edit Dossier" (click)="ops.edit(c)">
+        <button class="icon" [title]="'Edit Dossier' | tr" (click)="ops.edit(c)">
           <i ico="pencil"></i>
         </button>
       }
     }
-    <a class="icon" title="Open Full Dossier" [routerLink]="['/criminals', c.id]"
+    <a class="icon" [title]="'Open Full Dossier' | tr" [routerLink]="['/criminals', c.id]"
       ><i [ico]="s.open(c) ? 'id-card' : 'lock-keyhole'"></i
     ></a></div
 ></ng-template>

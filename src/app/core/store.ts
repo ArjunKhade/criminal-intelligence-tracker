@@ -1,3 +1,4 @@
+import { Language } from './language';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -24,6 +25,7 @@ function load(): Database {
 }
 @Injectable({ providedIn: 'root' })
 export class Store {
+  private language = inject(Language);
   private router = inject(Router);
   private snack = inject(MatSnackBar);
   private data = signal(load());
@@ -128,10 +130,14 @@ export class Store {
       else if (age >= 540000 && !this.warned) {
         this.warned = true;
         this.snack
-          .open('Session ends in one minute', 'Stay Active', {
-            duration: 60000,
-            verticalPosition: 'top',
-          })
+          .open(
+            this.language.text('Session ends in one minute'),
+            this.language.text('Stay Active'),
+            {
+              duration: 60000,
+              verticalPosition: 'top',
+            },
+          )
           .onAction()
           .subscribe(() => this.touch());
       }
@@ -160,7 +166,10 @@ export class Store {
     sessionStorage.setItem('activity', String(this.last));
   }
   notify(message: string) {
-    this.snack.open(message, 'OK', { duration: 3300, verticalPosition: 'top' });
+    this.snack.open(this.language.text(message), this.language.text('OK'), {
+      duration: 3300,
+      verticalPosition: 'top',
+    });
   }
   authenticate(pis: string, password: string) {
     return of(

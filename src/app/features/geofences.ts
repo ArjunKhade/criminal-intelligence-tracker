@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../core/language';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Geofence, zones } from '../core/models';
 import { Store, uid, now } from '../core/store';
@@ -6,18 +7,20 @@ import { Dialogs, field, pick, check, multi, num, area } from '../shared/dialog'
 import { subjectsOptions } from '../core/subjects';
 import { breach } from '../core/geo.utils';
 @Component({
-  imports: [MapView],
+  imports: [TranslatePipe, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <div class="stack">
     <header class="between">
-      <h1>Geofences</h1>
+      <h1>{{ 'Geofences' | tr }}</h1>
       @if (s.can('zone')) {
-        <button class="primary" (click)="edit({})">Create zone</button>
+        <button class="primary" (click)="edit({})">{{ 'Create zone' | tr }}</button>
       }
     </header>
     <section class="panel stack">
       @if (s.can('zone')) {
-        <small>Draw a circle or polygon on the map, or enter coordinates with Create zone.</small>
+        <small>{{
+          'Draw a circle or polygon on the map, or enter coordinates with Create zone.' | tr
+        }}</small>
       }
       <map-view
         style="height:42vh"
@@ -32,41 +35,43 @@ import { breach } from '../core/geo.utils';
         <article class="panel stack">
           <div class="between">
             <h3 [style.border-left]="'5px solid ' + g.color" style="padding-left:8px">
-              {{ g.name }}
+              {{ g.name | tr }}
             </h3>
             <span [class]="g.active ? 'pill success' : 'pill WARNING'">{{
-              g.active ? 'Armed' : 'Disarmed'
+              (g.active ? 'Armed' : 'Disarmed') | tr
             }}</span>
           </div>
           <small
-            >{{ g.zoneType }} ·
-            {{ g.shape === 'circle' ? g.radius + ' m' : g.coordinates?.length + ' vertices' }} ·
-            {{ g.jurisdiction.district }}</small
+            >{{ g.zoneType | tr }} ·
+            {{
+              (g.shape === 'circle' ? g.radius + ' m' : g.coordinates?.length + ' vertices') | tr
+            }}
+            · {{ g.jurisdiction.district | tr }}</small
           >
-          <p>{{ g.description }}</p>
+          <p>{{ g.description | tr }}</p>
           <div class="row">
             @for (id of g.assignedSubjectIds; track id) {
-              <span class="pill">{{ s.find(id)?.alias || 'Restricted' }}</span>
+              <span class="pill">{{ s.find(id)?.alias || ('Restricted' | tr) }}</span>
             }
-            <span class="pill WARNING">{{ hits(g) }} sightings inside</span>
+            <span class="pill WARNING">{{ hits(g) }} {{ 'sightings inside' | tr }}</span>
           </div>
           <div class="row">
             @if (s.can('zone')) {
-              <button (click)="toggle(g)">{{ g.active ? 'Disarm' : 'Arm' }}</button><button
+              <button (click)="toggle(g)">{{ (g.active ? 'Disarm' : 'Arm') | tr }}</button><button
                 (click)="edit(g)"
               >
-                Edit
+                {{ 'Edit' | tr }}
               </button>
             } @else if (s.user().role === 'sho_pi') {
-              <button (click)="request(g)">Request toggle</button>
+              <button (click)="request(g)">{{ 'Request toggle' | tr }}</button>
             }
             @if (s.can('removeZone')) {
-              <button class="danger" (click)="remove(g)">Delete</button>
+              <button class="danger" (click)="remove(g)">{{ 'Delete' | tr }}</button>
             }
           </div>
         </article>
       } @empty {
-        <p class="empty">No zones for this posting</p>
+        <p class="empty">{{ 'No zones for this posting' | tr }}</p>
       }
     </div>
   </div>`,

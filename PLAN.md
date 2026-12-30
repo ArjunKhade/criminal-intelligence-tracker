@@ -1,4 +1,4 @@
-# NetraTrack implementation plan
+# Criminal Intelligence and Movement Tracking System implementation plan
 
 The deliverable is a synthetic Angular SPA. The deployment boundary and API design are documented separately. Every screen reads scoped records and uses the same action policy.
 

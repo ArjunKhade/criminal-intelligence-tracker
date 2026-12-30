@@ -1,11 +1,11 @@
 <main class="gate">
-  <section class="intro" [attr.aria-label]="cfg.subtitle">
+  <section class="intro" [attr.aria-label]="cfg.subtitle | tr">
     <div class="brand">
-      <img src="mark.svg" alt="" />{{ cfg.name }}<span class="divider"></span
-      ><small>INDIAN LAW<br />ENFORCEMENT</small>
+      <img src="mark.svg" alt="" />{{ cfg.shortName }}<span class="divider"></span
+      ><small>{{ 'INDIAN LAW' | tr }}<br />{{ 'ENFORCEMENT' | tr }}</small>
     </div>
     <div class="visual">
-      <img src="intelligence.svg" alt="Illustration of connected cities across India" />
+      <img src="intelligence.svg" [alt]="'Illustration of connected cities across India' | tr" />
       <svg class="signals" viewBox="0 0 660 570" aria-hidden="true">
         <defs>
           <linearGradient id="sweep" x1="0" x2="1">
@@ -48,90 +48,96 @@
       </svg>
     </div>
     <div class="hero">
-      <div class="eyebrow"><span></span> GEOSPATIAL INTELLIGENCE</div>
-      <h1>Criminal Intelligence<br />&amp; Movement Tracking</h1>
+      <div class="eyebrow"><span></span> {{ 'GEOSPATIAL INTELLIGENCE' | tr }}</div>
+      <h1>{{ cfg.name | tr }}</h1>
       <div class="stamp mono">
-        <i ico="lock-keyhole"></i> RESTRICTED // INDIAN POLICE INTELLIGENCE SYSTEM
+        <i ico="lock-keyhole"></i> {{ 'RESTRICTED // INDIAN POLICE INTELLIGENCE SYSTEM' | tr }}
       </div>
     </div>
   </section>
   <section class="entry">
     <header>
-      <div class="online mono"><b></b> SYSTEM ONLINE</div>
+      <div class="online mono"><b></b> {{ 'SYSTEM ONLINE' | tr }}</div>
       @if (!theme.prefersStatic()) {
         <button
           class="motion"
-          [attr.aria-label]="theme.motion() ? 'Pause animations' : 'Enable animations'"
-          [title]="theme.motion() ? 'Pause animations' : 'Enable animations'"
+          [attr.aria-label]="(theme.motion() ? 'Pause animations' : 'Enable animations') | tr"
+          [title]="(theme.motion() ? 'Pause animations' : 'Enable animations') | tr"
           (click)="theme.paused.set(!theme.paused())"
         >
           <i [ico]="theme.motion() ? 'pause' : 'play'"></i>
         </button>
       }
+      <language-toggle />
       <theme-toggle />
     </header>
     <div class="box">
-      <h2>Officer login</h2>
+      <p class="mobile-name">{{ cfg.name | tr }}</p>
+      <h2>{{ 'Officer login' | tr }}</h2>
       <div class="intro-line" aria-live="polite">
         @if (officer()) {
-          <div class="preview"><i ico="badge-check"></i>{{ scope() }}</div>
+          <div class="preview"><i ico="badge-check"></i>{{ scope() | tr }}</div>
         } @else {
-          <p>Authenticate to access the command center.</p>
+          <p>{{ 'Authenticate to access the command center.' | tr }}</p>
         }
       </div>
       <form [formGroup]="form" (ngSubmit)="submit()">
         @if (!otp()) {
           <label
-            >PIS / Badge ID
+            >{{ 'PIS / Badge ID' | tr }}
             <div class="input">
               <i ico="id-card"></i
               ><input
                 formControlName="badge"
                 autocomplete="username"
-                placeholder="Enter PIS or badge ID"
+                [placeholder]="'Enter PIS or badge ID' | tr"
                 (input)="chosen.set(-1)"
               /></div
           ></label>
           <label
-            >Password
+            >{{ 'Password' | tr }}
             <div class="input">
               <i ico="lock-keyhole"></i
               ><input
                 formControlName="password"
                 autocomplete="current-password"
                 [type]="reveal() ? 'text' : 'password'"
-                placeholder="Enter password"
+                [placeholder]="'Enter password' | tr"
               /><button
                 type="button"
                 class="icon"
-                aria-label="Show or hide password"
+                [attr.aria-label]="'Show or hide password' | tr"
                 (click)="reveal.set(!reveal())"
               >
                 <i [ico]="reveal() ? 'eye-off' : 'eye'"></i>
               </button></div
           ></label>
           <label class="row otp"
-            ><input type="checkbox" formControlName="verify" /> Use two-step verification</label
+            ><input type="checkbox" formControlName="verify" />
+            {{ 'Use two-step verification' | tr }}</label
           >
         } @else {
           <label
-            >One-time password · demo code 123456<input
-              formControlName="code"
-              inputmode="numeric" /></label
-          ><button type="button" class="link" (click)="otp.set(false)">Back to login</button>
+            >{{ 'One-time password · demo code 123456' | tr
+            }}<input formControlName="code" inputmode="numeric" /></label
+          ><button type="button" class="link" (click)="otp.set(false)">
+            {{ 'Back to login' | tr }}
+          </button>
         }
         @if (error()) {
-          <span role="alert" class="danger">{{ error() }}</span>
+          <span role="alert" class="danger">{{ error() | tr }}</span>
         }
         <button class="enter" [disabled]="busy()">
           <i [ico]="busy() ? 'refresh-cw' : 'fingerprint'"></i>
-          <span>{{ busy() ? 'AUTHENTICATING…' : otp() ? 'VERIFY' : 'AUTHENTICATE' }}</span>
+          <span>{{ (busy() ? 'AUTHENTICATING…' : otp() ? 'VERIFY' : 'AUTHENTICATE') | tr }}</span>
         </button>
       </form>
-      <div class="rule"><span>Quick Demo Access</span></div>
+      <div class="rule">
+        <span>{{ 'Quick Demo Access' | tr }}</span>
+      </div>
       <p class="hint">
-        Select a demo role below (e.g., SP/DCP, SHO, IO, etc.), then click
-        <strong>AUTHENTICATE</strong> to login.
+        {{ 'Select a demo role below (e.g., SP/DCP, SHO, IO, etc.), then click' | tr }}
+        <strong>{{ 'AUTHENTICATE' | tr }}</strong> {{ 'to login.' | tr }}
       </p>
       <div class="roles">
         @for (i of options; track i) {
@@ -142,7 +148,7 @@
             [attr.aria-pressed]="chosen() === i"
             (click)="fill(i)"
           >
-            <i [ico]="icons[roleIndex(i)]"></i>{{ cfg.labels[roleIndex(i)] }}
+            <i [ico]="icons[roleIndex(i)]"></i>{{ cfg.labels[roleIndex(i)] | tr }}
             @if (chosen() === i) {
               <i class="tick" ico="circle-check"></i>
             }
@@ -151,7 +157,7 @@
       </div>
     </div>
     <footer>
-      <i ico="shield-alert"></i><span>{{ cfg.banner }}</span>
+      <i ico="shield-alert"></i><span>{{ cfg.banner | tr }}</span>
     </footer>
   </section>
 </main>

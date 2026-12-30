@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../core/language';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -18,10 +19,10 @@ import { Icon } from '../shared/ui';
 import { Records } from '../shared/records';
 import { MapView } from '../shared/map-view';
 @Component({
-  imports: [RouterLink, MatMenuModule, Icon, Records, MapView],
+  imports: [TranslatePipe, RouterLink, MatMenuModule, Icon, Records, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <div class="stack">
-    <a routerLink="/criminals">← Subject registry</a>
+    <a routerLink="/criminals">{{ '← Subject registry' | tr }}</a>
     @if (record(); as c) {
       <header class="between">
         <div class="row" style="gap:12px">
@@ -35,31 +36,37 @@ import { MapView } from '../shared/map-view';
             <h1>
               {{ c.alias }} <small>{{ c.id }}</small>
             </h1>
-            <p>{{ c.fullName }} · {{ c.classification }}</p>
+            <p>{{ c.fullName }} · {{ c.classification | tr }}</p>
           </div>
         </div>
         <div class="row">
           @if (s.can('sight', c)) {
             <button class="primary" (click)="ops.sight(c)">
-              <i ico="map-pin-plus"></i>Log next sighting
+              <i ico="map-pin-plus"></i>{{ 'Log next sighting' | tr }}
             </button>
           }
           <a routerLink="/map" class="btn" [queryParams]="{ targetIds: c.id }"
-            ><i ico="map"></i>Track on map</a
+            ><i ico="map"></i>{{ 'Track on map' | tr }}</a
           >
           @if (s.can('edit', c)) {
-            <button (click)="ops.edit(c)">Edit dossier</button>
+            <button (click)="ops.edit(c)">{{ 'Edit dossier' | tr }}</button>
           }
           @if (s.can('pdf', c)) {
-            <button (click)="exports.run(c, 'PDF')"><i ico="download"></i>Export PDF</button>
+            <button (click)="exports.run(c, 'PDF')">
+              <i ico="download"></i>{{ 'Export PDF' | tr }}
+            </button>
             @if (s.can('export', c)) {
-              <button [matMenuTriggerFor]="moreExp" aria-label="More export formats">
+              <button [matMenuTriggerFor]="moreExp" [attr.aria-label]="'More export formats' | tr">
                 <i ico="chevron-down"></i>
               </button>
               <mat-menu #moreExp>
-                <button mat-menu-item (click)="exports.run(c, 'CSV')">Export CSV</button>
-                <button mat-menu-item (click)="exports.run(c, 'GeoJSON')">Export GeoJSON</button>
-                <button mat-menu-item (click)="print()">Print dossier</button>
+                <button mat-menu-item (click)="exports.run(c, 'CSV')">
+                  {{ 'Export CSV' | tr }}
+                </button>
+                <button mat-menu-item (click)="exports.run(c, 'GeoJSON')">
+                  {{ 'Export GeoJSON' | tr }}
+                </button>
+                <button mat-menu-item (click)="print()">{{ 'Print dossier' | tr }}</button>
               </mat-menu>
             }
           }
@@ -68,22 +75,22 @@ import { MapView } from '../shared/map-view';
       <div class="row">
         <button class="link" [attr.aria-pressed]="saved.has(c.id)" (click)="saved.toggle(c.id)">
           <i [ico]="saved.has(c.id) ? 'bookmark-check' : 'bookmark'"></i
-          >{{ saved.has(c.id) ? 'Saved' : 'Save subject' }}</button
-        ><span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span
-        ><span class="pill">{{ c.category }}</span
-        ><span class="pill">{{ c.status }}</span
+          >{{ (saved.has(c.id) ? 'Saved' : 'Save subject') | tr }}</button
+        ><span [class]="'pill ' + c.threatLevel">{{ c.threatLevel | tr }}</span
+        ><span class="pill">{{ c.category | tr }}</span
+        ><span class="pill">{{ c.status | tr }}</span
         ><span [class]="c.warrantStatus === 'None' ? 'pill' : 'pill WARNING'">{{
-          c.warrantStatus
+          c.warrantStatus | tr
         }}</span>
         @if (c.isSealed) {
-          <span class="pill CRITICAL">SEALED · BREAK-GLASS</span>
+          <span class="pill CRITICAL">{{ 'SEALED · BREAK-GLASS' | tr }}</span>
         }
       </div>
       <div class="grid">
         <div class="stack">
           @if (!s.field()) {
             <section class="panel stack">
-              <h3>Identity & legal profile</h3>
+              <h3>{{ 'Identity & legal profile' | tr }}</h3>
               <div class="row">
                 @for (f of c.linkedFirNumbers; track f) {
                   <a class="pill" routerLink="/cases" [queryParams]="{ fir: f }">{{ f }}</a>
@@ -109,18 +116,18 @@ import { MapView } from '../shared/map-view';
                 track pair[0]
               ) {
                 <div class="between">
-                  <small>{{ pair[0] }}</small>{{ pair[1] || '—' }}
+                  <small>{{ pair[0] | tr }}</small>{{ pair[1] || '—' | tr }}
                 </div>
               }
               <div class="row">
                 @for (tag of c.tags; track $index) {
-                  <span class="pill">{{ tag }}</span>
+                  <span class="pill">{{ tag | tr }}</span>
                 }
               </div>
             </section>
           }
           <section class="panel">
-            <h3>Movement corridor</h3>
+            <h3>{{ 'Movement corridor' | tr }}</h3>
             <map-view [list]="[c]" />
           </section>
           <record-panel class="panel" kind="Timeline" [subject]="c" />
@@ -128,17 +135,19 @@ import { MapView } from '../shared/map-view';
         <div class="stack">
           @if (s.can('status', c) || s.can('loc', c)) {
             <section class="panel">
-              <h3>Operational controls</h3>
+              <h3>{{ 'Operational controls' | tr }}</h3>
               <div class="row">
                 @if (s.can('status', c)) {
-                  <button (click)="ops.status(c)">Status & warrant</button>
+                  <button (click)="ops.status(c)">{{ 'Status & warrant' | tr }}</button>
                 }
                 @if (s.can('loc', c)) {
                   <button (click)="ops.loc(c)">
-                    {{ c.warrantStatus === 'LOC Issued' ? 'Revoke LOC' : 'Propose LOC' }}
+                    {{ (c.warrantStatus === 'LOC Issued' ? 'Revoke LOC' : 'Propose LOC') | tr }}
                   </button>
                 }
-                <button class="link" (click)="evidence.scrollIntoView()">Evidence ↓</button>
+                <button class="link" (click)="evidence.scrollIntoView()">
+                  {{ 'Evidence ↓' | tr }}
+                </button>
               </div>
             </section>
           }
@@ -151,7 +160,7 @@ import { MapView } from '../shared/map-view';
       </div>
     } @else {
       <section class="panel empty">
-        This dossier requires authorization or is outside your current posting.
+        {{ 'This dossier requires authorization or is outside your current posting.' | tr }}
       </section>
     }
   </div>`,
