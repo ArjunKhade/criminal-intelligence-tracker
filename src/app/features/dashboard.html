@@ -1,5 +1,5 @@
 <div class="stack">
-  <header class="between">
+  <header class="between mast">
     <div>
       <h1>
         {{ (s.field() ? 'Beat summary' : 'Command center') | tr }}
@@ -10,8 +10,11 @@
       >
     </div>
     <div class="row">
-      <a class="btn" routerLink="/alerts"
-        ><i ico="siren"></i>{{ 'Alerts' | tr }} ({{ s.unread().length }})</a
+      <a
+        class="btn review"
+        routerLink="/sightings"
+        [queryParams]="{ days: days(), saved: pinned() ? 'yes' : null }"
+        ><i ico="calendar-days"></i>{{ 'Review sightings' | tr }}</a
       >
       <a class="btn primary" routerLink="/map"
         ><i ico="map"></i>{{ 'Tactical map' | tr }} <i ico="arrow-up-right"></i
@@ -140,7 +143,7 @@
           <a
             class="icon"
             routerLink="/map"
-            [queryParams]="{ targetIds: c.id }"
+            [queryParams]="{ targetIds: c.id, pointId: c.history[0].id }"
             [title]="'Track ' + c.alias | tr"
             ><i ico="map"></i
           ></a>

@@ -38,6 +38,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dossier').then((m) => m.Dossier),
       },
       {
+        path: 'sightings',
+        data: { action: 'sightings' },
+        loadComponent: () => import('./features/sightings').then((m) => m.Sightings),
+      },
+      {
         path: 'map',
         data: { action: 'map' },
         loadComponent: () => import('./features/map').then((m) => m.TacticalMap),

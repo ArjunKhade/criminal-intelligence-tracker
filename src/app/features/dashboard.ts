@@ -13,8 +13,9 @@ import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dial
 import { toSignal } from '@angular/core/rxjs-interop';
 import { timer } from 'rxjs';
 import { Store } from '../core/store';
+import { dayMs as ms, istMidnight } from '../core/sightings';
 import { Saved } from '../core/saved';
-import { Icon, TimeAgo, ThemeService, Ist } from '../shared/ui';
+import { Icon, TimeAgo, Ist } from '../shared/ui';
 import { Alerts } from '../shared/alerts';
 import { Chart, count } from '../shared/chart';
 import { MapView } from '../shared/map-view';
@@ -28,14 +29,9 @@ import { SightingPoint, threats } from '../core/models';
 export class MetricValue {
   value = input.required<number>();
   display = signal(0);
-  private theme = inject(ThemeService);
   constructor() {
     effect((clean) => {
       const end = this.value();
-      if (!this.theme.motion()) {
-        this.display.set(end);
-        return;
-      }
       const start = performance.now();
       let frame = 0;
       const step = (now: number) => {
@@ -80,7 +76,7 @@ interface Detail {
               class="btn icon"
               [title]="'Open route' | tr"
               routerLink="/map"
-              [queryParams]="{ targetIds: c.id }"
+              [queryParams]="{ targetIds: c.id, pointId: r.point?.id }"
               (click)="ref.close()"
               ><i ico="map"></i
             ></a>
@@ -98,7 +94,6 @@ export class Details {
   ref = inject(MatDialogRef<Details>);
   s = inject(Store);
 }
-const ms = 86400000;
 const tones = { LOW: '#0c9986', MEDIUM: '#1871df', HIGH: '#df8424', CRITICAL: '#dc3551' };
 type Metric = [string, number, string, string, Record<string, string>, string];
 @Component({
@@ -139,8 +134,7 @@ export class Dashboard {
   });
   window = computed(() => {
     this.tick();
-    // Shift by UTC+05:30 before rounding to midnight, then convert the cutoff back to UTC.
-    const start = Math.floor((Date.now() + 19800000) / ms) * ms - 19800000 - (this.days() - 1) * ms;
+    const start = istMidnight(Date.now()) - (this.days() - 1) * ms;
     return this.list()
       .map((c) => ({ ...c, history: c.history.filter((p) => Date.parse(p.timestamp) >= start) }))
       .filter((c) => c.history.length);

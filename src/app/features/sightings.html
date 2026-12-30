@@ -1,0 +1,198 @@
+<div class="stack">
+  <header class="between">
+    <div>
+      <h1>{{ 'Sighting review' | tr }}</h1>
+      <small>{{ 'Check recorded sightings and flag entries for follow-up.' | tr }}</small>
+    </div>
+    <div class="segment">
+      <button [attr.aria-pressed]="!savedOnly()" (click)="savedOnly.set(false); select()">
+        {{ 'All subjects' | tr }}
+      </button>
+      <button [attr.aria-pressed]="savedOnly()" (click)="savedOnly.set(true); select()">
+        <i ico="bookmark"></i>{{ 'Saved subjects' | tr }}
+      </button>
+    </div>
+  </header>
+  <section class="panel stack">
+    <div class="between period">
+      <div class="actions">
+        <button
+          class="icon"
+          [attr.aria-label]="'Previous period' | tr"
+          (click)="changePeriod(days(), offset() + days())"
+        >
+          <i ico="chevron-left"></i>
+        </button>
+        <strong>{{ period() }} · {{ 'IST' | tr }}</strong>
+        <button
+          class="icon"
+          [attr.aria-label]="'Next period' | tr"
+          [disabled]="offset() === 0"
+          (click)="changePeriod(days(), offset() - days())"
+        >
+          <i ico="chevron-right"></i>
+        </button>
+      </div>
+      <select
+        [attr.aria-label]="'Source' | tr"
+        [value]="source()"
+        (change)="source.set($any($event.target).value); select()"
+      >
+        <option value="">{{ 'All sources' | tr }}</option>
+        @for (item of sources; track item) {
+          <option [value]="item" [selected]="source() === item">{{ item | tr }}</option>
+        }
+      </select>
+      <div class="segment" [attr.aria-label]="'Sighting period' | tr">
+        @for (n of [1, 7, 14, 30]; track n) {
+          <button [attr.aria-pressed]="days() === n && !offset()" (click)="changePeriod(n)">
+            {{ (n === 1 ? 'Today' : n + 'D') | tr }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="filters">
+      @for (f of filters; track f.key) {
+        <button
+          [style.--tone]="f.tone"
+          [attr.aria-pressed]="mode() === f.key"
+          (click)="mode.set(f.key); select()"
+        >
+          <i [ico]="f.icon"></i>
+          <span>{{ f.name | tr }}</span><strong>{{ total(f.key) }}</strong>
+        </button>
+      }
+    </div>
+    @if (counts().length) {
+      <div class="matrix">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'Subject' | tr }}</th>
+              @for (date of dates(); track date.time) {
+                <th scope="col">{{ date.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of counts(); track row.subject.id) {
+              <tr>
+                <th scope="row">
+                  <button
+                    [disabled]="!row.active"
+                    [attr.aria-pressed]="
+                      chosen()?.subject === row.subject.id && chosen()?.day == null
+                    "
+                    (click)="select(row.subject.id)"
+                  >
+                    {{ row.subject.alias }}
+                  </button>
+                </th>
+                @for (cell of row.cells; track cell.time) {
+                  <td>
+                    @if (cell.count) {
+                      <button
+                        [attr.aria-label]="
+                          row.subject.alias + ' · ' + cell.label + ' · ' + cell.count
+                        "
+                        [class.multiple]="cell.count > 1"
+                        [attr.aria-pressed]="
+                          chosen()?.subject === row.subject.id && chosen()?.day === cell.time
+                        "
+                        (click)="select(row.subject.id, cell.time)"
+                      >
+                        {{ cell.count }}
+                      </button>
+                    } @else {
+                      <span></span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <small class="row note"
+        ><i ico="calendar-days"></i
+        >{{ 'Select a count or alias to filter the records below.' | tr }}</small
+      >
+    } @else {
+      <p class="empty">
+        {{
+          (savedOnly() ? 'Save a subject to see their activity here.' : 'No subjects to show') | tr
+        }}
+      </p>
+    }
+  </section>
+  <section class="panel records">
+    <div class="between">
+      <h3 aria-live="polite">{{ 'Sightings' | tr }} · {{ results().length }}</h3>
+      @if (chosen(); as current) {
+        <button class="link" (click)="select()">{{ current.label }} <i ico="x"></i></button>
+      }
+    </div>
+    <small>{{
+      (mode() === 'flagged'
+        ? 'Flags are personal to this demo officer on this browser.'
+        : 'A gap measures time between reports. It cannot establish where someone was.'
+      ) | tr
+    }}</small>
+    @for (r of results().slice(0, limit()); track r.point.id) {
+      <article class="item">
+        <button
+          class="icon flag"
+          [title]="(flagged(r.point.id) ? 'Remove flag' : 'Flag for follow-up') | tr"
+          [attr.aria-pressed]="flagged(r.point.id)"
+          (click)="toggleFlag(r.point.id)"
+        >
+          <i ico="star"></i>
+        </button>
+        <div class="identity">
+          <a [routerLink]="['/criminals', r.subject.id]">{{ r.subject.alias }}</a>
+          <strong>{{ r.point.city | tr }}</strong>
+          <small>{{ r.point.timestamp | ist }} {{ 'IST' | tr }}</small>
+        </div>
+        <div class="report">
+          <b>{{ r.point.source | tr }}</b>
+          <small>{{ r.point.activity | tr }}</small>
+          @if (r.longGap && r.previous) {
+            <a
+              class="gap"
+              routerLink="/map"
+              [queryParams]="{ targetIds: r.subject.id, pointId: r.previous.id }"
+              [title]="'Previous sighting' | tr"
+            >
+              <i ico="timer"></i>{{ 'Gap' | tr }} · {{ r.gap.toFixed(1) }} {{ 'h' | tr }} ·
+              {{ r.previous.city | tr }} ↗
+            </a>
+          }
+        </div>
+        <div class="quality" [class.low]="r.lowConfidence">
+          <small>{{ 'Confidence' | tr }}</small>
+          <b>{{ r.point.confidence }}%</b>
+          <span><span [style.width.%]="r.point.confidence"></span></span>
+        </div>
+        <a
+          class="btn locate"
+          routerLink="/map"
+          [queryParams]="{ targetIds: r.subject.id, pointId: r.point.id }"
+        >
+          <i ico="map-pinned"></i>{{ 'Show on map' | tr }}
+        </a>
+      </article>
+    } @empty {
+      <p class="empty">
+        {{
+          (mode() === 'flagged'
+            ? 'No flagged sightings in this period.'
+            : 'No matches in this period'
+          ) | tr
+        }}
+      </p>
+    }
+    @if (results().length > limit()) {
+      <button class="more" (click)="more()">{{ 'Show more' | tr }}</button>
+    }
+  </section>
+</div>

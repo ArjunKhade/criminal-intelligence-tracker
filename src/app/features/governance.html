@@ -190,12 +190,15 @@
         @for (o of s.officers(); track o.id) {
           <article class="panel stack">
             <div class="between">
-              <h3>{{ o.rank | tr }} · {{ o.name }}</h3>
+              <div class="row">
+                <officer-avatar [role]="o.role" />
+                <h3>{{ o.rank | tr }} · {{ o.name }}</h3>
+              </div>
               <span [class]="o.active ? 'pill success' : 'pill danger'">{{
                 (o.active ? 'Active' : 'Suspended') | tr
               }}</span>
             </div>
-            <p>{{ o.pisNumber }} · {{ o.unit | tr }} · {{ o.role | tr }}</p>
+            <p>{{ o.pisNumber }} · {{ o.unit | tr }} · {{ labels[roles.indexOf(o.role)] | tr }}</p>
             <small
               >{{ o.clearanceLevel | tr }} · {{ o.jurisdiction.scopeLevel | tr }} ·
               {{ o.jurisdiction.state | tr }} · {{ o.jurisdiction.district | tr }} ·

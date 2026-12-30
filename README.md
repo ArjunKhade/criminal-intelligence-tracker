@@ -43,12 +43,15 @@ The demo stores changes in localStorage for the current browser origin. A sessio
 - Use the bookmark on a recent subject or **Save subject** in a dossier. Saved IDs persist per demo officer in this browser. Only records the officer can currently open appear in the saved list and global search.
 - Use **Alerts center** (`/alerts`) to filter all sighting hits, bail violations, ANPR matches, and dispatch logs by severity, type, or read state, acknowledge in bulk, simulate PCR dispatch, or export alerts CSV.
 - Switch the dashboard between all and saved subjects. The period selector uses Indian calendar days for sightings, maps and city totals. Category and threat charts describe the current roster selection. The top counts and live inbox keep the full posting in view.
+- Open **Review sightings** from the dashboard or **Sighting review** in the sidebar. The dashboard passes its saved-subject selection and date range to the review. Choose a source, then select an alias or a daily count to narrow the list. Use the arrows to page through earlier periods. Dates use IST.
+- **Gaps ≥ 48 h** compares each report with the preceding report for that subject, including one outside the selected period or from another source. A gap says nothing about where the person was. **Confidence < 80%** uses the confidence recorded on the report. Both cutoffs are demo filters.
+- Select a star to flag an observation for follow-up. **Flagged** shows entries in the current period and filters. Flags store only observation IDs for that demo officer in this browser. **Show on map** opens the exact waypoint in replay. The gap link opens the preceding waypoint. Going back restores your filters.
 - Switch the overview between latest locations, routes and density. Click a chart mark for the underlying records or use **View records**. For up to five visible routes, **Open routes** carries the date range into the tactical map.
 - Filter live alerts by read status, severity or dispatch. The pause button stops the current session’s simulated feed. Manually logged sightings still create alerts.
 - In tactical replay, step between observations, scrub the route or use **Follow replay**. Distance and marker position between samples are interpolated. Playback runs at equal time per segment and does not reproduce elapsed real time. Waypoint popups navigate cleanly inside the app without reloading.
 - In the **Subject registry** (`/criminals`), use interactive 2-row pill filter chips (`CATEGORY`, `THREAT`, `STATUS`) plus warrant/station selectors, search by alias, name, ID, FIR, vehicle plate or gang, and export visible rows as CSV. Multi-select dialogs use searchable checkbox lists optimized for both desktop and mobile touch.
 - In any **Dossier** (`/criminals/:id`), export watermarked **PDF**, **CSV**, or **GeoJSON**, or print cleanly via the export menu. The local training dataset (`netra.demo.v4`) seeds 15 synthetic subjects across India (including 6 in Mumbai district), 8 FIRs, 6 geofences, and 6 officer roles.
-- Toggle decorative motion on the login screen or in the profile menu. The system reduced-motion preference takes priority. Replay starts only on user input.
+- Interface animations stay enabled. Map replay starts on demand, and the simulated alert feed has its own pause control.
 
 ## Verification
 

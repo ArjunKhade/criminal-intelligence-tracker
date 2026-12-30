@@ -1,4 +1,5 @@
 import { Language, TranslatePipe } from '../core/language';
+import { PoliceRole } from '../core/models';
 import {
   ChangeDetectionStrategy as CD,
   Component,
@@ -22,6 +23,41 @@ export class Icon {
   ico = input.required<string>();
   url = 'icons.svg#';
 }
+
+// The portraits are decorative. The adjacent role or officer name supplies the accessible label.
+const portraits: Record<PoliceRole, string> = {
+  super_admin: '0% 0%',
+  sp_cp_dcp: '50% 0%',
+  sho_pi: '100% 0%',
+  io_si: '0% 100%',
+  constable_field: '50% 100%',
+  auditor_viewer: '100% 100%',
+};
+@Component({
+  selector: 'officer-avatar',
+  changeDetection: CD.OnPush,
+  host: { 'aria-hidden': 'true', '[style.background-position]': 'position()' },
+  template: '',
+  styles: `
+    :host {
+      display: block;
+      flex: none;
+      width: var(--portrait-size, 38px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #c6ddf4 url('/officers.jpg') no-repeat;
+      background-size: 300% 200%;
+      box-shadow:
+        inset 0 0 0 1px #0e24431a,
+        0 0 0 2px var(--portrait-ring, var(--surface));
+    }
+  `,
+})
+export class OfficerAvatar {
+  role = input.required<PoliceRole>();
+  position = computed(() => portraits[this.role()]);
+}
+
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   dark = signal(
@@ -30,16 +66,7 @@ export class ThemeService {
       : matchMedia('(prefers-color-scheme:dark)').matches,
   );
 
-  readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  readonly prefersStatic = signal(this.reduced.matches);
-  readonly paused = signal(localStorage.getItem('netra.pauseMotion') === 'true');
-  readonly motion = computed(() => !this.paused() && !this.prefersStatic());
   constructor() {
-    this.reduced.addEventListener('change', (e) => this.prefersStatic.set(e.matches));
-    effect(() => {
-      document.documentElement.classList.toggle('still', !this.motion());
-      localStorage.setItem('netra.pauseMotion', String(this.paused()));
-    });
     effect(() => {
       const t = this.dark() ? 'dark' : 'light';
       document.body.className = 'theme-' + t;

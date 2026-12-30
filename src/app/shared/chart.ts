@@ -75,7 +75,7 @@ export class Chart {
         splitLine: { lineStyle: { color: '#8a9bb32b' } },
       };
     const base = {
-      animation: this.theme.motion(),
+      animation: true,
       animationDuration: 600,
       animationDurationUpdate: 380,
       color: palette,

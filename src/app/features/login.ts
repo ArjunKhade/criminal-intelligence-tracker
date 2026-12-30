@@ -4,9 +4,9 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Store } from '../core/store';
 import { roles } from '../core/models';
 import { APP_CONSTANTS } from '../core/policy';
-import { Icon, ThemeToggle, ThemeService } from '../shared/ui';
+import { Icon, OfficerAvatar, ThemeToggle } from '../shared/ui';
 @Component({
-  imports: [TranslatePipe, LanguageToggle, ReactiveFormsModule, Icon, ThemeToggle],
+  imports: [TranslatePipe, LanguageToggle, ReactiveFormsModule, Icon, OfficerAvatar, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -14,7 +14,6 @@ import { Icon, ThemeToggle, ThemeService } from '../shared/ui';
 export class Login {
   s = inject(Store);
   cfg = APP_CONSTANTS;
-  theme = inject(ThemeService);
   officer = computed(() => this.s.db().officers[this.chosen()]);
   roleIndex(i: number) {
     return roles.indexOf(this.s.db().officers[i].role);
@@ -40,14 +39,6 @@ export class Login {
   busy = signal(false);
   otp = signal(false);
   options = [0, 1, 2, 3, 4, 5];
-  icons = [
-    'shield-check',
-    'badge-check',
-    'building-2',
-    'user-round-search',
-    'user-round',
-    'clipboard-check',
-  ];
   form = inject(FormBuilder).nonNullable.group({
     badge: ['', Validators.required],
     password: ['', Validators.required],

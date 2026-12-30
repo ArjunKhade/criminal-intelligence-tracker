@@ -11,30 +11,34 @@ html {
   @include mat.theme(
     (
       color: mat.$azure-palette,
-      typography: ('Segoe UI', system-ui, sans-serif),
+      typography: (
+        'Segoe UI',
+        system-ui,
+        sans-serif,
+      ),
       density: -2,
     )
   );
 }
 body.theme-light,
 body {
-  --app: #eef2f7;
+  --app: #f2f5fa;
   --surface: #ffffff;
   --ink: #0f172a;
-  --muted: #1e293b;
-  --line: #cbd5e1;
-  --field: #64748b;
+  --muted: #51647e;
+  --line: #d8e1ef;
+  --field: #899bb3;
   --blue: #1d4ed8;
   --tint: #dbeafe;
   --amber: #b45309;
   --red: #dc2626;
-  --green: #059669;
+  --green: #05755f;
 }
 body.theme-dark {
   --app: #0a101f;
   --surface: #132038;
   --ink: #f8fafc;
-  --muted: #e2e8f0;
+  --muted: #afc3de;
   --line: #334a6b;
   --field: #64748b;
   --blue: #38bdf8;
@@ -287,7 +291,9 @@ body:is(.theme-dark, .theme-light) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 13px;
-  box-shadow: 0 2px 4px #0c295004;
+  box-shadow:
+    0 2px 6px #0c295008,
+    0 8px 24px #0c295004;
   padding: 18px;
   min-width: 0;
 }
@@ -438,12 +444,32 @@ th {
   box-shadow: 0 1px 5px #031b3e70;
 }
 .pin.last {
-  animation: radar 2s infinite;
+  animation: radar 2.8s infinite;
 }
 @keyframes radar {
   50% {
-    box-shadow: 0 0 0 10px #ff324044;
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--pin-color, #de354c) 22%, transparent);
   }
+}
+.leaflet-container .marker-cluster {
+  background: #1978df35;
+}
+.leaflet-container .marker-cluster div {
+  background: #104bb3;
+  box-shadow: 0 0 0 2px #ffffff;
+  color: white;
+  font: 700 13px var(--app-font);
+}
+.leaflet-container .leaflet-bar {
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 9px #0d284233;
+}
+.leaflet-container .leaflet-bar a {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
 }
 .pin.hot {
   outline: 6px solid orange;
@@ -492,41 +518,18 @@ th {
     break-inside: avoid;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
+mat-sidenav-content main > router-outlet + * {
+  display: block;
+  animation: page-in 0.28s ease-out both;
 }
-
-html.still *,
-html.still *::before,
-html.still *::after {
-  animation: none !important;
-  transition: none !important;
-  scroll-behavior: auto !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  mat-sidenav-content main > router-outlet + * {
-    display: block;
-    animation: page-in 0.28s ease-out both;
-  }
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      translate: 0 6px;
-    }
-    to {
-      opacity: 1;
-      translate: none;
-    }
+  to {
+    opacity: 1;
+    translate: none;
   }
 }
 .segment {

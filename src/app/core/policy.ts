@@ -23,6 +23,7 @@ export const permissions = {
   dashboard: '012345',
   criminals: '012345',
   map: '012345',
+  sightings: '012345',
   alerts: '012345',
   analytics: '01235',
   geofences: '012345',

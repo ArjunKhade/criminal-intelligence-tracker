@@ -215,7 +215,9 @@ export class MapView {
           html:
             '<div class="pin ' +
             (last ? 'last' : '') +
-            '" style="height:100%;background:' +
+            '" style="height:100%;--pin-color:' +
+            (this.overview() ? color : '#de354c') +
+            ';background:' +
             (this.overview() ? color : last ? '#de354c' : j ? color : '#09865b') +
             '">' +
             (this.overview() ? '•' : j + 1) +
@@ -245,7 +247,7 @@ export class MapView {
             },
           ],
         }).addTo(this.group);
-      if (on('Ant path') && this.theme.motion())
+      if (on('Ant path'))
         (
           window as unknown as {
             'leaflet-ant-path': { antPath: (p: Point[], o: object) => L.Layer };
@@ -303,7 +305,7 @@ export class MapView {
   }
 
   focus(p: SightingPoint) {
-    this.map.setView(p, 12, { animate: this.theme.motion() });
+    this.map.setView(p, 12, { animate: true });
     this.markers.get(p.id)?.openPopup();
   }
 

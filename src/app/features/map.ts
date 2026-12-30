@@ -81,9 +81,19 @@ class Meetings {
       max-height: calc(100dvh - 165px);
       overflow: auto;
       padding: 14px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
+      scrollbar-width: thin;
     }
     .side select {
       font-weight: 650;
+    }
+    .profile-meta a {
+      font-size: 13px;
+    }
+    .profile-head .pill {
+      font-size: 10px;
+      padding: 4px 6px;
     }
     .profile-head {
       flex-wrap: nowrap;
@@ -125,19 +135,58 @@ class Meetings {
       width: 100%;
       display: grid;
       text-align: left;
-      justify-content: start;
+      grid-template-columns: minmax(0, 1fr);
       border: 0;
       border-bottom: 1px solid var(--line);
       gap: 4px;
     }
+    .timeline button small {
+      font-size: 12px;
+    }
+    .timeline .city {
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .timeline .city b {
+      background: var(--tint);
+      color: var(--blue);
+      min-width: 22px;
+      padding: 3px;
+      border-radius: 50%;
+      text-align: center;
+      font-size: 11px;
+    }
+    .timeline .city small {
+      margin-left: auto;
+      color: var(--green);
+    }
+    .timeline .city .low {
+      color: var(--amber);
+    }
     .tabs {
       display: flex;
-      overflow: auto;
+      gap: 3px;
+      flex-wrap: wrap;
+      padding: 3px;
+      background: var(--app);
+      border-radius: 8px;
     }
     .tabs button {
+      flex: 1;
       border: none;
       font-size: 12px;
-      padding: 6px 9px;
+      min-height: 32px;
+      padding: 6px 5px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .tabs button:is(.active, :hover) {
+      background: var(--surface);
+      color: var(--blue);
+      box-shadow: 0 1px 4px #0d284219;
     }
     .legend button {
       font-size: 11px;
@@ -260,6 +309,7 @@ class Meetings {
 })
 export class TacticalMap {
   targetIds = input<string>();
+  pointId = input<string>();
   s = inject(Store);
   router = inject(Router);
   forms = inject(Dialogs);
@@ -338,9 +388,16 @@ export class TacticalMap {
   }
   point = computed(() => this.route()[Math.floor(this.progress())] ?? this.route()[0]);
   constructor() {
-    effect(() => {
-      this.route();
+    effect((cleanup) => {
+      const route = this.route();
+      const id = this.pointId();
       this.stop();
+      if (!id || !this.map()?.ready()) return;
+      const index = route.findIndex((p) => p.id === id);
+      if (index < 0) return;
+      // Wait for Leaflet to fit its layers before focusing the requested observation.
+      const frame = requestAnimationFrame(() => this.jump(index, true));
+      cleanup(() => cancelAnimationFrame(frame));
     });
   }
   preset(n: number) {

@@ -131,7 +131,7 @@ theme-toggle {
 }
 .box {
   margin: auto;
-  width: min(100%, 440px);
+  width: min(100%, 460px);
 }
 h2 {
   font-size: 34px;
@@ -146,7 +146,7 @@ p {
 form {
   display: grid;
   gap: 19px;
-  margin-top: 31px;
+  margin-top: 25px;
 }
 .input {
   border: 1px solid var(--field);
@@ -183,11 +183,11 @@ label {
   letter-spacing: 0.08em;
   height: 48px;
   gap: 10px;
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  box-shadow: none;
+  background: linear-gradient(105deg, #1756d9, #1568e8);
+  color: white;
+  border-color: transparent;
+  border-radius: 10px;
+  box-shadow: 0 5px 14px #145cd029;
   transition:
     background 0.18s,
     border-color 0.18s,
@@ -195,25 +195,17 @@ label {
 
   i {
     font-size: 22px;
-    color: var(--ink);
-    transition: color 0.18s;
   }
 
   &:hover:not(:disabled) {
-    background: var(--tint);
-    border-color: var(--line);
-    color: var(--blue);
-
-    i {
-      color: var(--blue);
-    }
+    background: #104ec4;
   }
 }
 .rule {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 32px 0 12px;
+  margin: 26px 0 6px;
   font-weight: 650;
   font-size: 15px;
 }
@@ -230,26 +222,21 @@ label {
   line-height: 1.6;
   text-align: center;
 }
-.hint strong {
-  font-size: 12px;
-  color: var(--ink);
-}
 .roles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin: 20px 0 9px;
+  margin: 14px 0 9px;
 }
 .roles button {
-  font-weight: 560;
-  font-size: 12px;
-  display: flex;
+  --portrait-size: 44px;
+  font-weight: 650;
+  font-size: 13px;
   flex-direction: column;
-  gap: 8px;
-  min-height: 78px;
-  border-radius: 10px;
-  padding: 8px 2px;
-  background: var(--app);
+  gap: 6px;
+  border-radius: 12px;
+  padding: 10px 3px;
+  background: color-mix(in srgb, var(--app) 55%, var(--surface));
   border: 1px solid var(--line);
 }
 .roles i {
@@ -261,13 +248,8 @@ label {
   border-color: var(--blue);
   color: var(--blue);
 }
-.more {
-  display: flex;
-  margin: auto;
-  font-size: 12px;
-}
-.more i {
-  font-size: 14px;
+.roles button.selected {
+  --portrait-ring: var(--blue);
 }
 footer {
   display: flex;
@@ -344,7 +326,8 @@ footer i {
     gap: 7px;
   }
   .roles button {
-    font-size: 11px;
+    --portrait-size: 36px;
+    font-size: 12px;
     min-height: 64px;
     white-space: normal;
   }
@@ -371,6 +354,8 @@ footer i {
     margin: 21px 0 9px;
   }
   .roles button {
+    --portrait-size: 34px;
+    padding-block: 6px;
     min-height: 62px;
   }
   .roles {
@@ -431,21 +416,6 @@ footer i {
     opacity: 0;
     transform: scale(3);
   }
-}
-:host-context(.still) .signals {
-  display: none;
-}
-.motion {
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  border: 0;
-  color: var(--muted);
-  margin-right: -16px;
-  background: transparent;
-}
-.motion i {
-  font-size: 15px;
 }
 .brand,
 .hero,
@@ -511,13 +481,6 @@ footer i {
   }
 }
 @media (max-width: 900px) {
-  .motion {
-    margin-right: 0;
-    color: white;
-  }
-  .motion:hover {
-    background: #ffffff20;
-  }
   .intro:before {
     mask-image: none;
   }

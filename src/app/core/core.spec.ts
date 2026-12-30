@@ -13,6 +13,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect } from 'vitest';
 import { seed } from './seed';
+import { dayMs, istMidnight, reviewEntries } from './sightings';
 import { km, inside, breach, dwell, estimate, stats, intersections } from './geo.utils';
 import { can, visible, covers, mask, sensitive, mayCheck } from './policy';
 import { verified } from './audit';
@@ -52,6 +53,47 @@ describe('Geometry', () => {
     expect(breach(b.history[0], { ...g, active: false }, b.id)).toBe(false);
   });
 });
+describe('Sighting review', () => {
+  const start = Date.parse('2026-06-02T18:30:00Z');
+  const point = (id: string, delta: number, confidence = 80) => ({
+    ...a.history[0],
+    id,
+    timestamp: new Date(start + delta).toISOString(),
+    confidence,
+  });
+  it('uses half-open Indian calendar days, including at midnight', () => {
+    expect(istMidnight(start - 1)).toBe(start - dayMs);
+    expect(istMidnight(start)).toBe(start);
+    const history = [point('next', dayMs), point('now', 0), point('past', -1)];
+    const rows = reviewEntries([{ ...a, history }], start, start + dayMs);
+    expect(rows.map((r) => r.point.id)).toEqual(['now']);
+    expect(rows[0].day).toBe(start);
+    expect(rows[0].longGap).toBe(false);
+    expect(rows[0].lowConfidence).toBe(false);
+  });
+  it('compares adjacent reports for one subject even across the window boundary', () => {
+    const history = [point('new', 0, 79), point('older', -2 * dayMs)];
+    const rows = reviewEntries(
+      [
+        { ...a, history },
+        { ...b, history: [point('other', 1)] },
+      ],
+      start,
+      start + dayMs,
+    );
+    expect(rows.map((r) => r.point.id)).toEqual(['other', 'new']);
+    expect(rows[0].previous).toBeUndefined();
+    expect(rows[0].longGap).toBe(false);
+    expect(rows[1]).toMatchObject({
+      gap: 48,
+      longGap: true,
+      lowConfidence: true,
+      previous: history[1],
+    });
+    expect(reviewEntries([], start, start + dayMs)).toEqual([]);
+  });
+});
+
 describe('Access policy', () => {
   it('restricts state, district and station scopes', () => {
     expect(

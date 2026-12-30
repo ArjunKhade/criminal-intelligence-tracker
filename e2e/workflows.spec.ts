@@ -255,14 +255,94 @@ test('dashboard scope, saved subjects, filters and command search', async ({ pag
   await login(p);
   await expect(p.getByRole('button', { name: 'Saved (1)' })).toBeVisible();
 });
-test('animation preference and replay controls on a phone', async ({ page: p }) => {
-  await p.setViewportSize({ width: 375, height: 700 });
-  await p.emulateMedia({ reducedMotion: 'no-preference' });
+test('role portraits, scoped sightings, personal flags and exact replay position', async ({
+  page: p,
+}) => {
   await p.goto('/login');
-  await p.getByRole('button', { name: 'Pause animations' }).click();
-  await expect(p.locator('html')).toHaveClass(/still/);
+  await expect(p.locator('.roles officer-avatar')).toHaveCount(6);
+  const positions = await p
+    .locator('.roles officer-avatar')
+    .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundPosition));
+  expect(new Set(positions).size).toBe(6);
+  expect((await p.request.get('/officers.jpg')).ok()).toBeTruthy();
   await login(p);
-  await expect(p.locator('html')).toHaveClass(/still/);
+  await expect(p.locator('.avatar officer-avatar')).toHaveCSS('background-position', positions[1]);
+  await p.getByRole('link', { name: 'Review sightings' }).click();
+  const cells = p.locator('.matrix tbody');
+  await expect(cells.locator('tr')).toHaveCount(5);
+  await expect(cells).not.toContainText('NIGHT OWL');
+  await p.getByRole('button', { name: /Gaps/ }).click();
+  await expect(p.locator('.gap').first()).toBeVisible();
+  await p.getByRole('button', { name: /Confidence </ }).click();
+  await cells.getByRole('button', { name: 'BLUE KITE', exact: true }).click();
+  await expect(p.locator('.records article')).toHaveCount(1);
+  await p.getByTitle('Flag for follow-up').click();
+  await p.reload();
+  await p.getByRole('button', { name: /Flagged/ }).click();
+  await expect(p.locator('.records article')).toHaveCount(1);
+  await expect(p.locator('.records article')).toContainText('Panaji');
+  await p.getByRole('link', { name: 'Show on map' }).click();
+  await expect(p.locator('.reading')).toContainText('6 / 6');
+  await expect(p.locator('.nt-popup')).toContainText('BLUE KITE');
+  const tabs = p.locator('.side .tabs');
+  expect(await tabs.evaluate((el) => el.clientHeight)).toBeGreaterThan(30);
+  await p.goBack();
+  await expect(p.getByRole('button', { name: /Flagged/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(p.locator('.records article')).toHaveCount(1);
+  await logout(p);
+  await login(p, 'Beat Constable');
+  await expect(p.locator('.avatar officer-avatar')).toHaveCSS('background-position', positions[4]);
+  await p.goto('/sightings');
+  await expect(cells.locator('tr')).toHaveCount(1);
+  await p.getByRole('button', { name: /Flagged/ }).click();
+  await expect(p.locator('.records article')).toHaveCount(0);
+  await p.goto('/map?targetIds=HS-SYN-0002&pointId=HS-SYN-0002-5');
+  await expect(p.getByText('No authorized routes selected')).toBeVisible();
+});
+
+test('sighting grid narrows by saved subject, period and date on mobile', async ({ page: p }) => {
+  await p.setViewportSize({ width: 375, height: 780 });
+  await login(p);
+  await p.getByRole('button', { name: 'Save BLUE KITE' }).click();
+  await p.getByRole('button', { name: 'Saved (1)' }).click();
+  await p.getByText('7D', { exact: true }).click();
+  await p.getByRole('link', { name: 'Review sightings' }).click();
+  await expect(p.locator('.matrix tbody tr')).toHaveCount(1);
+  await expect(p.locator('.matrix td')).toHaveCount(7);
+  await p.getByLabel('Source', { exact: true }).selectOption('Hotel / Lodge (Form C)');
+  await expect(p.locator('.records article')).toHaveCount(1);
+  await expect(p.locator('.report')).toContainText('Hotel / Lodge');
+  const cell = p.locator('.matrix td button').first();
+  const n = Number(await cell.innerText());
+  await cell.click();
+  await expect(p.locator('.records article')).toHaveCount(n);
+  await p.getByRole('button', { name: 'Previous period' }).click();
+  await expect(p.getByRole('button', { name: 'Next period' })).toBeEnabled();
+  await p.getByRole('button', { name: 'Language' }).click();
+  await expect(p.locator('h1')).toHaveText('लोकेशन समीक्षा');
+  await expect(p).toHaveTitle(/NetraTrack/);
+  expect(
+    await p.locator('mat-sidenav-content').evaluate((el) => el.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+
+test('animations stay active without a toggle and replay controls work on a phone', async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => localStorage.setItem('netra.pauseMotion', 'true'));
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.goto('/login');
+  const toggle = p.getByRole('button', { name: /Pause animations|Enable animations/ });
+  await expect(p.locator('.beam')).toHaveCSS('animation-play-state', 'running');
+  await expect(p.locator('.beam')).not.toHaveCSS('animation-name', 'none');
+  await expect(toggle).toHaveCount(0);
+  await p.setViewportSize({ width: 375, height: 700 });
+  await login(p);
+  await p.getByLabel('Officer profile').click();
+  await expect(p.getByText('Log out')).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  await p.keyboard.press('Escape');
+  await expect(p.locator('alert-list .beacon')).not.toHaveCSS('animation-name', 'none');
   await p.getByRole('link', { name: 'Open routes' }).click();
   await expect(p.locator('.reading')).toContainText('1 / 6');
   await p.getByTitle('Next sighting').click();

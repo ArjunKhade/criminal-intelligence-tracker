@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 140" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".24" stop-color="white"/>
+    </linearGradient>
+    <mask id="soft-edge"><path fill="url(#fade)" d="M0 0H720V140H0z"/></mask>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" stroke="#71c9ff" stroke-opacity=".18"/>
+      <circle r="1.2" fill="#70dff9" fill-opacity=".55"/>
+    </pattern>
+    <path id="contour" d="M-18 78 Q32 75 73 33 T162 9 C231 36 189 90 302 76 S385 -6 452 8 S495 84 585 36 S637 -21 746 16"/>
+    <g id="band" stroke="#71cdf8" stroke-width=".75" opacity=".27">
+      <use href="#contour"/><use href="#contour" y="8"/><use href="#contour" y="16"/><use href="#contour" y="24"/>
+    </g>
+    <g id="point">
+      <circle r="14" fill="#16daff" opacity=".16"/>
+      <circle r="9" stroke="#47e9ff" opacity=".65"/>
+      <circle r="4" stroke="#22d4fb" stroke-width="2" fill="#fff"/>
+    </g>
+  </defs>
+  <g mask="url(#soft-edge)">
+  <path fill="url(#grid)" d="M0 0H720V140H0z"/>
+  <use href="#band" y="-66"/><use href="#band" y="-34"/><use href="#band" y="-2"/>
+  <use href="#band" y="30"/><use href="#band" y="62"/><use href="#band" y="94"/><use href="#band" y="126"/>
+  <g transform="translate(237 77)" stroke="#35dbff" opacity=".35">
+    <circle r="36"/><circle r="61"/><circle r="84" stroke-dasharray="3 6"/>
+    <path d="M-96 0H96M0-91V91" stroke-dasharray="6 6"/>
+  </g>
+  <path d="M-8 97C50 152 93 32 148 45S187 92 237 77S319 -25 380 14S510 172 598 99S687 74 743 98" stroke="#5be2ff" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <use href="#point" x="148" y="45"/><use href="#point" x="237" y="77"/><use href="#point" x="598" y="99"/>
+  </g>
+</svg>

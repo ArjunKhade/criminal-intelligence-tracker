@@ -58,16 +58,6 @@
   <section class="entry">
     <header>
       <div class="online mono"><b></b> {{ 'SYSTEM ONLINE' | tr }}</div>
-      @if (!theme.prefersStatic()) {
-        <button
-          class="motion"
-          [attr.aria-label]="(theme.motion() ? 'Pause animations' : 'Enable animations') | tr"
-          [title]="(theme.motion() ? 'Pause animations' : 'Enable animations') | tr"
-          (click)="theme.paused.set(!theme.paused())"
-        >
-          <i [ico]="theme.motion() ? 'pause' : 'play'"></i>
-        </button>
-      }
       <language-toggle />
       <theme-toggle />
     </header>
@@ -136,8 +126,7 @@
         <span>{{ 'Quick Demo Access' | tr }}</span>
       </div>
       <p class="hint">
-        {{ 'Select a demo role below (e.g., SP/DCP, SHO, IO, etc.), then click' | tr }}
-        <strong>{{ 'AUTHENTICATE' | tr }}</strong> {{ 'to login.' | tr }}
+        {{ 'Select a demo role to fill in the login details.' | tr }}
       </p>
       <div class="roles">
         @for (i of options; track i) {
@@ -148,7 +137,8 @@
             [attr.aria-pressed]="chosen() === i"
             (click)="fill(i)"
           >
-            <i [ico]="icons[roleIndex(i)]"></i>{{ cfg.labels[roleIndex(i)] | tr }}
+            <officer-avatar [role]="s.db().officers[i].role" />
+            <span>{{ cfg.labels[roleIndex(i)] | tr }}</span>
             @if (chosen() === i) {
               <i class="tick" ico="circle-check"></i>
             }

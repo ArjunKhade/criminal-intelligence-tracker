@@ -24,7 +24,7 @@ export class Language {
     const translate = enabled ? (await import('./hindi')).translateHindi : english;
     this.translator.set(translate);
     document.documentElement.lang = enabled ? 'hi' : 'en';
-    document.title = translate(APP_CONSTANTS.name) + ' | ' + translate('Indian Law Enforcement');
+    document.title = APP_CONSTANTS.shortName + ' | ' + translate('Indian Law Enforcement');
     localStorage.setItem('netra.language', this.locale());
   }
 

@@ -7,11 +7,11 @@ import { Store } from '../core/store';
 import { ApprovalRequest, OfficerUser, CaseFir, roles, caseStatuses } from '../core/models';
 import { mayCheck, APP_CONSTANTS } from '../core/policy';
 import { Dialogs, pick, field, check, area, multi } from '../shared/dialog';
-import { Ist } from '../shared/ui';
+import { Ist, OfficerAvatar } from '../shared/ui';
 import { ExportService } from '../core/export';
 import { subjectsOptions, legalFields, legal } from '../core/subjects';
 @Component({
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, Ist],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, Ist, OfficerAvatar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './governance.html',
   styles: `

@@ -10,11 +10,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, timer } from 'rxjs';
 import { Action, APP_CONSTANTS } from './core/policy';
 import { Store } from './core/store';
-import { Icon, ThemeToggle, ThemeService } from './shared/ui';
+import { Icon, OfficerAvatar, ThemeToggle } from './shared/ui';
 import { Alerts } from './shared/alerts';
 const nav: [Action, string, string, string][] = [
   ['dashboard', 'Dashboard', 'layout-dashboard', 'डैशबोर्ड'],
   ['criminals', 'Subject registry', 'users-round', 'रजिस्टर'],
+  ['sightings', 'Sighting review', 'calendar-days', 'लोकेशन समीक्षा'],
   ['map', 'Tactical map', 'map', 'नक्शा'],
   ['alerts', 'Alerts center', 'siren', 'अलर्ट केंद्र'],
   ['analytics', 'Intelligence', 'chart-no-axes-combined', 'विश्लेषण'],
@@ -35,6 +36,7 @@ const nav: [Action, string, string, string][] = [
     RouterLinkActive,
     RouterOutlet,
     Icon,
+    OfficerAvatar,
     Alerts,
     ThemeToggle,
   ],
@@ -69,9 +71,12 @@ const nav: [Action, string, string, string][] = [
             </a>
           }
           <div class="posting">
-            <div>{{ u().rank | tr }} · {{ u().name }}</div>
-            <div class="mono">{{ u().pisNumber }}</div>
-            {{ u().jurisdiction.scopeLevel | tr }} · {{ scope() | tr }}
+            <officer-avatar [role]="u().role" />
+            <div>
+              <strong>{{ u().name }}</strong>
+              <div class="mono">{{ u().rank | tr }} · {{ u().pisNumber }}</div>
+              {{ u().jurisdiction.scopeLevel | tr }} · {{ scope() | tr }}
+            </div>
           </div>
         </div></mat-sidenav
       >
@@ -109,7 +114,7 @@ const nav: [Action, string, string, string][] = [
             [attr.aria-label]="'Officer profile' | tr"
             [matMenuTriggerFor]="profile"
           >
-            {{ u().name[0] }}
+            <officer-avatar [role]="u().role" />
           </button>
         </mat-toolbar>
         <mat-menu #notifications
@@ -124,8 +129,11 @@ const nav: [Action, string, string, string][] = [
         >
         <mat-menu #profile
           ><div class="menu stack">
-            <strong>{{ u().name }} · {{ u().rank | tr }}</strong
-            ><small
+            <div class="row">
+              <officer-avatar [role]="u().role" />
+              <strong>{{ u().name }} · {{ u().rank | tr }}</strong>
+            </div>
+            <small
               >{{ u().unit | tr }} · {{ scope() | tr }}<br />{{ u().clearanceLevel | tr }} ·
               {{ u().pisNumber }}</small
             >
@@ -144,12 +152,6 @@ const nav: [Action, string, string, string][] = [
                 </select></label
               >
             }
-            @if (!t.prefersStatic()) {
-              <button [attr.aria-pressed]="t.motion()" (click)="t.paused.set(!t.paused())">
-                <i [ico]="t.motion() ? 'pause' : 'play'"></i
-                >{{ (t.motion() ? 'Pause animations' : 'Enable animations') | tr }}
-              </button>
-            }
             <button (click)="s.logout()"><i ico="log-out"></i>{{ 'Log out' | tr }}</button>
           </div></mat-menu
         >
@@ -166,7 +168,7 @@ const nav: [Action, string, string, string][] = [
     mat-sidenav {
       width: 232px;
       border-radius: 0;
-      background: #091d38;
+      background: linear-gradient(165deg, #0c274b, #081b36 60%, #071730);
       color: #edf6ff;
       border: none;
     }
@@ -177,11 +179,12 @@ const nav: [Action, string, string, string][] = [
       padding: 24px 14px 16px;
     }
     .brand {
-      font-size: 15px;
+      font-size: 23px;
       line-height: 1.35;
-      text-wrap: balance;
-      padding-left: 10px;
-      margin-bottom: 16px;
+      letter-spacing: -0.025em;
+      padding: 0 10px 20px;
+      border-bottom: 1px solid #ffffff20;
+      margin-bottom: 4px;
     }
     .nav small {
       font-size: 10px;
@@ -206,7 +209,10 @@ const nav: [Action, string, string, string][] = [
       background: #143057;
     }
     .nav .current {
-      background: #175dde;
+      background: linear-gradient(105deg, #1665ee, #1655c9);
+      box-shadow:
+        inset 3px 0 #69d7ff,
+        0 3px 10px #0002;
       color: white;
     }
     .nav a span {
@@ -216,13 +222,18 @@ const nav: [Action, string, string, string][] = [
       border-radius: 6px;
     }
     .posting {
+      --portrait-ring: #ffffff35;
+      --portrait-size: 34px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-top: auto;
       border-top: 1px solid #ffffff24;
-      padding: 18px 12px 0;
+      padding: 18px 4px 0;
       font-size: 12px;
       color: #acc1dd;
     }
-    .posting div:first-child {
+    .posting strong {
       color: white;
       font-weight: 600;
       font-size: 14px;
@@ -243,7 +254,14 @@ const nav: [Action, string, string, string][] = [
       text-overflow: ellipsis;
     }
     .avatar {
+      --portrait-size: 35px;
+      --portrait-ring: var(--line);
       padding: 0;
+      min-height: 0;
+      border: 0;
+    }
+    .avatar:hover {
+      --portrait-ring: var(--blue);
     }
     .menu {
       padding: 12px 18px;
@@ -338,7 +356,6 @@ export class Shell {
   s = inject(Store);
   cfg = APP_CONSTANTS;
   u = this.s.user;
-  t = inject(ThemeService);
   language = inject(Language);
   router = inject(Router);
   dialogs = inject(MatDialog);
