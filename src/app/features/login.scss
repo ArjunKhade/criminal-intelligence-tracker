@@ -296,7 +296,7 @@ footer i {
     display: none;
   }
   .brand {
-    font-size: 23px;
+    font-size: min(23px, 6.25vw);
   }
   .brand img {
     width: 30px;

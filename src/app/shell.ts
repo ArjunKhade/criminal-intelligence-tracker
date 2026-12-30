@@ -45,7 +45,7 @@ const nav: [Action, string, string, string][] = [
       <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()">
         <div class="nav">
           <div class="brand">
-            <img src="mark.svg" alt="" /><span>{{ cfg.name | tr }}</span>
+            <img src="mark.svg" alt="" /><span>{{ cfg.shortName }}</span>
           </div>
           @for (item of links(); track item[0]) {
             @if (
