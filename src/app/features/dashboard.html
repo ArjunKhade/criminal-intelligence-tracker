@@ -1,0 +1,179 @@
+<div class="stack">
+  <header class="between">
+    <div>
+      <h1>
+        {{
+          s.field()
+            ? theme.hindi()
+              ? 'बीट सारांश'
+              : 'Beat summary'
+            : theme.hindi()
+              ? 'कमांड सेंटर'
+              : 'Command center'
+        }}
+      </h1>
+      <small
+        >{{ s.user().unit }} · {{ s.filter() || s.user().jurisdiction.scopeLevel }} overview</small
+      >
+    </div>
+    <div class="row">
+      <a class="btn" routerLink="/alerts"
+        ><i ico="siren"></i>{{ theme.hindi() ? 'अलर्ट' : 'Alerts' }} ({{ s.unread().length }})</a
+      >
+      <a class="btn primary" routerLink="/map"
+        ><i ico="map"></i>{{ theme.hindi() ? 'नक्शा' : 'Tactical map' }}
+        <i ico="arrow-up-right"></i
+      ></a>
+    </div>
+  </header>
+  <div class="kpis">
+    @for (k of kpis(); track k[0]) {
+      <a
+        class="panel metric"
+        [routerLink]="k[3]"
+        [queryParams]="k[4]"
+        [style.--tone]="k[5]"
+        [style.--index]="$index"
+      >
+        <span class="badge"><i [ico]="k[2]"></i></span>
+        <div>
+          <small>{{ k[0] }}</small
+          ><strong><metric-value [value]="k[1]" /><i ico="arrow-up-right"></i></strong>
+        </div>
+      </a>
+    }
+  </div>
+  <div class="controls between">
+    <div class="segment" aria-label="Dashboard subjects">
+      <button [attr.aria-pressed]="!pinned()" (click)="pinned.set(false)">All subjects</button>
+      <button [attr.aria-pressed]="pinned()" (click)="pinned.set(true)">
+        <i ico="bookmark"></i>Saved ({{ saved.list().length }})
+      </button>
+    </div>
+    <div class="row">
+      <small>{{ points().length }} {{ points().length === 1 ? 'sighting' : 'sightings' }}</small>
+      <div class="segment" aria-label="Sighting period">
+        @for (n of [1, 7, 14, 30]; track n) {
+          <button [attr.aria-pressed]="days() === n" (click)="days.set(n)">
+            {{ n === 1 ? 'Today' : n + 'D' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="grid overview">
+    <section class="panel spatial">
+      <div class="between">
+        <h3 class="row"><i ico="radar"></i>Movement overview</h3>
+        <div class="segment">
+          @for (m of modes; track m) {
+            <button [attr.aria-pressed]="mode() === m" (click)="mode.set(m)">{{ m }}</button>
+          }
+        </div>
+      </div>
+      @if (window().length) {
+        <map-view
+          [list]="window()"
+          [layers]="layers()"
+          [overview]="mode() === 'Latest'"
+          [palette]="palette()"
+        />
+        <div class="between foot">
+          <small
+            >{{ window().length }} {{ window().length === 1 ? 'subject' : 'subjects' }} ·
+            {{
+              mode() === 'Latest'
+                ? 'Last known locations'
+                : mode() === 'Routes'
+                  ? 'Recorded routes'
+                  : 'Sighting density'
+            }}</small
+          >
+          @if (window().length <= 5 && (s.can('compare') || window().length === 1)) {
+            <a routerLink="/map" [queryParams]="{ targetIds: ids(), since: from() }"
+              >Open routes ↗</a
+            >
+          } @else {
+            <button class="link" (click)="details('line', '')">View sightings ↗</button>
+          }
+        </div>
+      } @else {
+        <div class="empty space">
+          <i ico="map-pin"></i>
+          @if (pinned() && !saved.list().length) {
+            <p>Save a subject to see their activity here.</p>
+            <button (click)="pinned.set(false)">Show all subjects</button>
+          } @else {
+            <p>No sightings in this period</p>
+            @if (days() !== 30) {
+              <button (click)="days.set(30)">Show 30 days</button>
+            }
+          }
+        </div>
+      }
+    </section>
+    <section class="panel"><alert-list /></section>
+  </div>
+  <section class="panel roster">
+    <div class="between">
+      <h3 class="row">
+        <i [ico]="pinned() ? 'bookmark-check' : 'activity'"></i
+        >{{ pinned() ? 'Saved subjects' : 'Recent activity' }}
+      </h3>
+      <a routerLink="/criminals">Registry ↗</a>
+    </div>
+    <div class="cards">
+      @for (c of recent().slice(0, pinned() ? recent().length : 3); track c.id) {
+        <div class="subject">
+          <button
+            class="icon"
+            [attr.aria-label]="(saved.has(c.id) ? 'Unsave ' : 'Save ') + c.alias"
+            [attr.aria-pressed]="saved.has(c.id)"
+            (click)="saved.toggle(c.id)"
+          >
+            <i [ico]="saved.has(c.id) ? 'bookmark-check' : 'bookmark'"></i>
+          </button>
+          <a [routerLink]="['/criminals', c.id]" class="grow"
+            >{{ c.alias }}<small>{{ c.history[0].city }} · {{ c.lastSeen | ago: tick() }}</small></a
+          >
+          <a
+            class="icon"
+            routerLink="/map"
+            [queryParams]="{ targetIds: c.id }"
+            [title]="'Track ' + c.alias"
+            ><i ico="map"></i
+          ></a>
+        </div>
+      } @empty {
+        <small>No subjects to show</small>
+      }
+    </div>
+  </section>
+  <div class="grid">
+    @for (chart of data(); track chart.kind) {
+      <section class="panel">
+        <div class="between">
+          <h3>{{ chart.title }}</h3>
+          <button
+            class="link"
+            (click)="details(chart.kind, '')"
+            [attr.aria-label]="'View ' + chart.title"
+          >
+            View records <i ico="chevron-right"></i>
+          </button>
+        </div>
+        @if (
+          list().length && (points().length || chart.kind === 'pie' || chart.kind === 'threat')
+        ) {
+          <chart-view
+            [data]="chart.values"
+            [kind]="chart.kind"
+            (select)="details(chart.kind, $event)"
+          />
+        } @else {
+          <p class="empty">No matching records</p>
+        }
+      </section>
+    }
+  </div>
+</div>

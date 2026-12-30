@@ -16,10 +16,16 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canActivateChild: [authGuard, roleGuard],
     children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
         path: 'dashboard',
         data: { action: 'dashboard' },
         loadComponent: () => import('./features/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'alerts',
+        data: { action: 'alerts' },
+        loadComponent: () => import('./features/alerts-page').then((m) => m.AlertsPage),
       },
       {
         path: 'criminals',

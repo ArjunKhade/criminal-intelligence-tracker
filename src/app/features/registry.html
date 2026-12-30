@@ -1,13 +1,32 @@
 <div class="stack">
   <header class="between">
-    <h1>
-      Subject registry <small>{{ filtered().length }} records</small>
-    </h1>
+    <div>
+      <h1>
+        {{ theme.hindi() ? 'विषय रजिस्टर' : 'Subject registry' }}
+        <small>{{ filtered().length }} {{ filtered().length === 1 ? 'record' : 'records' }}</small>
+      </h1>
+      <small>Jurisdiction-scoped history-sheeters, accused &amp; persons of interest</small>
+    </div>
     <div class="row">
       @if (selected.selected.length) {
-        <a class="btn" routerLink="/map" [queryParams]="{ targetIds: selected.selected.join(',') }"
-          >Compare on Tactical Map ({{ selected.selected.length }})</a
+        <a
+          class="btn primary"
+          routerLink="/map"
+          [queryParams]="{ targetIds: selected.selected.join(',') }"
+          ><i ico="route"></i>Compare on Tactical Map ({{ selected.selected.length }})</a
         >
+      }
+      <button
+        [class.active]="onlySaved()"
+        [attr.aria-pressed]="onlySaved()"
+        (click)="onlySaved.set(!onlySaved()); page.set(0)"
+      >
+        <i [ico]="onlySaved() ? 'bookmark-check' : 'bookmark'"></i>Saved ({{ saved.list().length }})
+      </button>
+      @if (s.can('export')) {
+        <button (click)="exportRoster()" title="Export visible roster CSV">
+          <i ico="download"></i>CSV
+        </button>
       }
       @if (s.can('register')) {
         <button class="primary" (click)="ops.edit()">
@@ -16,65 +35,131 @@
       }
     </div>
   </header>
+
   <form [formGroup]="form" class="panel stack filters" (input)="page.set(0)" (change)="page.set(0)">
-    <div class="between">
+    <div class="between filter-top">
       <div class="search grow">
         <i ico="search"></i
         ><input
           #search
           aria-label="Search subjects"
-          placeholder="Search alias, name, ID or FIR  /"
+          placeholder="Search alias, name, ID, FIR, plate or gang  /"
           formControlName="search"
         />
       </div>
-      @if (!mobile()?.matches) {
-        <button type="button" [matMenuTriggerFor]="cols"><i ico="columns-3"></i>Columns</button>
-      }
-      <mat-menu #cols>
-        @for (col of columns.slice(1, -1); track col) {
-          <label class="row column" (click)="$event.stopPropagation()"
-            ><input type="checkbox" [checked]="shown().includes(col)" (change)="toggle(col)" />{{
-              col
-            }}</label
-          >
-        }
-      </mat-menu>
-      <button type="button" class="link" (click)="clear()">Clear filters</button>
-    </div>
-    @for (row of choices(); track $index) {
       <div class="row">
-        @for (f of row; track f.key) {
-          <label
-            >{{ f.key
-            }}<select [formControlName]="f.key">
-              <option value="">All</option>
-              @for (v of f.values; track v) {
-                <option>{{ v }}</option>
-              }
-            </select></label
-          >
+        @if (!mobile()?.matches) {
+          <button type="button" [matMenuTriggerFor]="cols"><i ico="columns-3"></i>Columns</button>
+        }
+        <mat-menu #cols>
+          @for (col of columns.slice(1, -1); track col) {
+            <label class="row column" (click)="$event.stopPropagation()"
+              ><input type="checkbox" [checked]="shown().includes(col)" (change)="toggle(col)" />{{
+                col
+              }}</label
+            >
+          }
+        </mat-menu>
+        @if (hasFilters()) {
+          <button type="button" class="link danger" (click)="clear()">
+            <i ico="x"></i>Clear filters
+          </button>
+        } @else {
+          <button type="button" class="link" (click)="clear()">Clear filters</button>
         }
       </div>
-    }
+    </div>
+
+    <!-- Row 1: Category + Threat chips -->
+    <div class="chip-row">
+      <div class="chip-group">
+        <span class="group-lbl">CATEGORY:</span>
+        @for (cat of categoryList; track cat) {
+          <button
+            type="button"
+            class="fchip"
+            [class.on]="form.controls.category.value === cat"
+            (click)="toggleFilter('category', cat)"
+          >
+            {{ cat }}
+          </button>
+        }
+      </div>
+      <div class="chip-group">
+        <span class="group-lbl">THREAT:</span>
+        @for (t of threatList; track t) {
+          <button
+            type="button"
+            class="fchip"
+            [class]="'fchip t-' + t.toLowerCase()"
+            [class.on]="form.controls.threat.value === t"
+            (click)="toggleFilter('threat', t)"
+          >
+            {{ t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Row 2: Status + Warrant + Station -->
+    <div class="chip-row">
+      <div class="chip-group">
+        <span class="group-lbl">STATUS:</span>
+        @for (st of statusList; track st) {
+          <button
+            type="button"
+            class="fchip"
+            [class.on]="form.controls.status.value === st"
+            (click)="toggleFilter('status', st)"
+          >
+            {{ st }}
+          </button>
+        }
+      </div>
+      <div class="row right-filters">
+        <label class="inline-select"
+          >WARRANT
+          <select formControlName="warrant">
+            <option value="">All</option>
+            <option value="Active warrants">Active warrants</option>
+            @for (w of warrantList; track w) {
+              <option [value]="w">{{ w }}</option>
+            }
+          </select>
+        </label>
+        @if (stations().length > 1) {
+          <label class="inline-select"
+            >STATION
+            <select formControlName="station">
+              <option value="">All</option>
+              @for (st of stations(); track st) {
+                <option [value]="st">{{ st }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    </div>
   </form>
+
   @if (!filtered().length) {
     <div class="panel empty">No matching subjects</div>
   } @else if (mobile()?.matches) {
     @for (c of filtered(); track c.id) {
-      <article class="panel stack card">
-        <header>
+      <article class="panel stack card" (click)="openDossier(c.id)">
+        <header (click)="$event.stopPropagation()">
           <ng-container *ngTemplateOutlet="identity; context: { $implicit: c }" /><ng-container
             *ngTemplateOutlet="buttons; context: { $implicit: c }"
           />
         </header>
         <div class="row">
-          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span
-          ><span class="pill">{{ c.status }}</span
-          ><span class="pill">{{ c.warrantStatus }}</span>
+          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span><span class="pill">{{
+            c.status
+          }}</span
+          ><span class="pill WARNING">{{ c.warrantStatus }}</span>
         </div>
         <div class="between">
-          <small>{{ c.category }}</small
-          ><small>{{
+          <small>{{ c.category }}</small><small>{{
             s.open(c) ? c.history[0].city + ' · ' + (c.lastSeen | ago) : 'Restricted'
           }}</small>
         </div>
@@ -89,13 +174,13 @@
               ><th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="col === 'Actions'">
                 {{ col }}
               </th>
-              <td mat-cell *matCellDef="let c">
+              <td mat-cell *matCellDef="let c" (click)="col === 'Actions' ? $event.stopPropagation() : null">
                 @switch (col) {
                   @case ('Subject') {
                     <ng-container *ngTemplateOutlet="identity; context: { $implicit: c }" />
                   }
                   @case ('Category') {
-                    {{ c.category }}
+                    <span class="pill cat-pill">{{ c.category }}</span>
                   }
                   @case ('Threat') {
                     <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
@@ -104,7 +189,9 @@
                     <span class="pill">{{ c.status }}</span>
                   }
                   @case ('Warrant') {
-                    <span class="pill WARNING">{{ c.warrantStatus }}</span>
+                    <span [class]="c.warrantStatus === 'None' ? 'pill muted-pill' : 'pill WARNING'">{{
+                      c.warrantStatus
+                    }}</span>
                   }
                   @case ('FIRs') {
                     {{ s.open(c) ? c.linkedFirNumbers.length : '—' }}
@@ -123,7 +210,12 @@
             ></ng-container>
           }
           <tr mat-header-row *matHeaderRowDef="shown()"></tr>
-          <tr mat-row *matRowDef="let row; columns: shown()"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: shown()"
+            class="click-row"
+            (click)="openDossier(row.id)"
+          ></tr>
         </table>
       </div>
       <mat-paginator
@@ -136,8 +228,9 @@
     </div>
   }
 </div>
+
 <ng-template #identity let-c
-  ><div class="row identity">
+  ><div class="row identity" (click)="$event.stopPropagation()">
     @if (s.can('compare') && s.open(c)) {
       <input
         type="checkbox"
@@ -148,13 +241,14 @@
     }
     <span
       class="avatar"
-      [style.background]="'hsl(' + ((c.alias.charCodeAt(0) * 19) % 360) + ' 70% 90%)'"
-      style="color: #172944"
+      [style.background]="'hsl(' + ((c.alias.charCodeAt(0) * 19) % 360) + ' 70% 88%)'"
+      style="color: #0d213e"
       >{{ s.open(c) ? c.fullName[0] + (c.fullName.split(' ')[1]?.[0] || '') : '••' }}</span
     >
     <div class="who">
-      <a [routerLink]="['/criminals', c.id]">{{ c.alias }}</a
-      ><small>{{ s.open(c) ? c.fullName : 'Restricted record' }}</small>
+      <a [routerLink]="['/criminals', c.id]">{{ c.alias }}</a><small>{{
+        s.open(c) ? c.fullName : 'Restricted record'
+      }}</small>
     </div>
   </div></ng-template
 >

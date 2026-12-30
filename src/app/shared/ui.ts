@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy as CD,
   Component,
+  computed,
   Injectable,
   Pipe,
   PipeTransform,
@@ -28,7 +29,16 @@ export class ThemeService {
       : matchMedia('(prefers-color-scheme:dark)').matches,
   );
   hindi = signal(false);
+  readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  readonly prefersStatic = signal(this.reduced.matches);
+  readonly paused = signal(localStorage.getItem('netra.pauseMotion') === 'true');
+  readonly motion = computed(() => !this.paused() && !this.prefersStatic());
   constructor() {
+    this.reduced.addEventListener('change', (e) => this.prefersStatic.set(e.matches));
+    effect(() => {
+      document.documentElement.classList.toggle('still', !this.motion());
+      localStorage.setItem('netra.pauseMotion', String(this.paused()));
+    });
     effect(() => {
       const t = this.dark() ? 'dark' : 'light';
       document.body.className = 'theme-' + t;
@@ -55,7 +65,8 @@ export class ThemeToggle {
 }
 @Pipe({ name: 'ago' })
 export class TimeAgo implements PipeTransform {
-  transform(time: string) {
+  // The minute counter lets Angular refresh this pure pipe while the timestamp stays fixed.
+  transform(time: string, _minute?: number) {
     const n = Math.max(0, (Date.now() - Date.parse(time)) / 60000);
     return n < 1
       ? 'Just now'

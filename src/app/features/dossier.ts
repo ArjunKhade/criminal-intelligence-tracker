@@ -8,6 +8,8 @@ import {
   computed,
 } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
+import { MatMenuModule } from '@angular/material/menu';
+import { Saved } from '../core/saved';
 import { Store } from '../core/store';
 import { Subjects } from '../core/subjects';
 import { ExportService } from '../core/export';
@@ -16,17 +18,25 @@ import { Icon } from '../shared/ui';
 import { Records } from '../shared/records';
 import { MapView } from '../shared/map-view';
 @Component({
-  imports: [RouterLink, Icon, Records, MapView],
+  imports: [RouterLink, MatMenuModule, Icon, Records, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <div class="stack">
     <a routerLink="/criminals">← Subject registry</a>
     @if (record(); as c) {
       <header class="between">
-        <div>
-          <h1>
-            {{ c.alias }} <small>{{ c.id }}</small>
-          </h1>
-          <p>{{ c.fullName }} · {{ c.classification }}</p>
+        <div class="row" style="gap:12px">
+          <span
+            class="avatar"
+            style="width:46px;height:46px;font-size:17px;color:#0d213e"
+            [style.background]="'hsl(' + ((c.alias.charCodeAt(0) * 19) % 360) + ' 70% 88%)'"
+            >{{ c.fullName[0] + (c.fullName.split(' ')[1]?.[0] || '') }}</span
+          >
+          <div>
+            <h1>
+              {{ c.alias }} <small>{{ c.id }}</small>
+            </h1>
+            <p>{{ c.fullName }} · {{ c.classification }}</p>
+          </div>
         </div>
         <div class="row">
           @if (s.can('sight', c)) {
@@ -42,14 +52,32 @@ import { MapView } from '../shared/map-view';
           }
           @if (s.can('pdf', c)) {
             <button (click)="exports.run(c, 'PDF')"><i ico="download"></i>Export PDF</button>
+            @if (s.can('export', c)) {
+              <button [matMenuTriggerFor]="moreExp" aria-label="More export formats">
+                <i ico="chevron-down"></i>
+              </button>
+              <mat-menu #moreExp>
+                <button mat-menu-item (click)="exports.run(c, 'CSV')">Export CSV</button>
+                <button mat-menu-item (click)="exports.run(c, 'GeoJSON')">Export GeoJSON</button>
+                <button mat-menu-item (click)="print()">Print dossier</button>
+              </mat-menu>
+            }
           }
         </div>
       </header>
       <div class="row">
-        <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span
+        <button class="link" [attr.aria-pressed]="saved.has(c.id)" (click)="saved.toggle(c.id)">
+          <i [ico]="saved.has(c.id) ? 'bookmark-check' : 'bookmark'"></i
+          >{{ saved.has(c.id) ? 'Saved' : 'Save subject' }}</button
+        ><span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span
         ><span class="pill">{{ c.category }}</span
         ><span class="pill">{{ c.status }}</span
-        ><span class="pill WARNING">{{ c.warrantStatus }}</span>
+        ><span [class]="c.warrantStatus === 'None' ? 'pill' : 'pill WARNING'">{{
+          c.warrantStatus
+        }}</span>
+        @if (c.isSealed) {
+          <span class="pill CRITICAL">SEALED · BREAK-GLASS</span>
+        }
       </div>
       <div class="grid">
         <div class="stack">
@@ -81,8 +109,7 @@ import { MapView } from '../shared/map-view';
                 track pair[0]
               ) {
                 <div class="between">
-                  <small>{{ pair[0] }}</small
-                  >{{ pair[1] || '—' }}
+                  <small>{{ pair[0] }}</small>{{ pair[1] || '—' }}
                 </div>
               }
               <div class="row">
@@ -132,11 +159,15 @@ import { MapView } from '../shared/map-view';
 export class Dossier {
   id = input.required<string>();
   s = inject(Store);
+  saved = inject(Saved);
   ops = inject(Subjects);
   exports = inject(ExportService);
   dialogs = inject(Dialogs);
   router = inject(Router);
   record = computed(() => this.s.find(this.id()));
+  print() {
+    window.print();
+  }
   constructor() {
     effect(() => {
       const id = this.id();

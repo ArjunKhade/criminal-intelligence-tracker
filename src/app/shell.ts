@@ -15,6 +15,7 @@ const nav: [Action, string, string, string][] = [
   ['dashboard', 'Dashboard', 'layout-dashboard', 'डैशबोर्ड'],
   ['criminals', 'Subject registry', 'users-round', 'रजिस्टर'],
   ['map', 'Tactical map', 'map', 'नक्शा'],
+  ['alerts', 'Alerts center', 'siren', 'अलर्ट केंद्र'],
   ['analytics', 'Intelligence', 'chart-no-axes-combined', 'विश्लेषण'],
   ['geofences', 'Geofences', 'radar', 'परिधि'],
   ['cases', 'FIR & cases', 'folder-open', 'प्रकरण'],
@@ -35,6 +36,7 @@ const nav: [Action, string, string, string][] = [
     ThemeToggle,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:keydown)': 'hotkey($event)' },
   template: ` @if (s.valid()) {
     <mat-sidenav-container>
       <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()">
@@ -56,6 +58,9 @@ const nav: [Action, string, string, string][] = [
               @if (item[0] === 'approvals' && s.pending().length) {
                 <span>{{ s.pending().length }}</span>
               }
+              @if (item[0] === 'alerts' && s.unread().length) {
+                <span class="badge-alert">{{ s.unread().length }}</span>
+              }
             </a>
           }
           <div class="posting">
@@ -71,6 +76,14 @@ const nav: [Action, string, string, string][] = [
             <i ico="menu"></i>
           </button>
           <h3 class="grow">{{ page() }}</h3>
+          <button
+            class="quick"
+            aria-label="Search workspace"
+            title="Search workspace (Ctrl+K)"
+            (click)="search()"
+          >
+            <i ico="search"></i><span>Search</span><kbd>Ctrl K</kbd>
+          </button>
           <small class="mono desktop">{{ clock() }} IST</small>
           <span class="pill WARNING desktop">RESTRICTED</span>
           <button class="link desktop" aria-label="Language" (click)="t.hindi.set(!t.hindi())">
@@ -88,7 +101,12 @@ const nav: [Action, string, string, string][] = [
           </button>
         </mat-toolbar>
         <mat-menu #notifications
-          ><div class="menu"><alert-list /></div
+          ><div class="menu">
+            <alert-list [compact]="true" />
+            <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center">
+              <a routerLink="/alerts">Open Alerts Center ↗</a>
+            </div>
+          </div
         ></mat-menu>
         <mat-menu #profile
           ><div class="menu stack">
@@ -97,7 +115,7 @@ const nav: [Action, string, string, string][] = [
               >{{ u().unit }} · {{ scope() }}<br />{{ u().clearanceLevel }} ·
               {{ u().pisNumber }}</small
             >
-            @if (s.can('post') || u().role === 'dgp_igp') {
+            @if (s.can('post')) {
               <label
                 >District filter<select
                   [value]="s.filter()"
@@ -111,11 +129,17 @@ const nav: [Action, string, string, string][] = [
                 </select></label
               >
             }
+            @if (!t.prefersStatic()) {
+              <button [attr.aria-pressed]="t.motion()" (click)="t.paused.set(!t.paused())">
+                <i [ico]="t.motion() ? 'pause' : 'play'"></i
+                >{{ t.motion() ? 'Pause animations' : 'Enable animations' }}
+              </button>
+            }
             <button (click)="s.logout()"><i ico="log-out"></i>Log out</button>
           </div></mat-menu
         >
         <div class="banner mono">{{ cfg.banner }}</div>
-        <main><router-outlet /></main> </mat-sidenav-content
+        <main><router-outlet (activate)="top()" /></main> </mat-sidenav-content
     ></mat-sidenav-container>
   }`,
   styles: `
@@ -152,10 +176,11 @@ const nav: [Action, string, string, string][] = [
     .nav a {
       display: flex;
       gap: 13px;
-      color: #b8cbe3;
+      color: #dbeafe;
       padding: 12px 14px;
       align-items: center;
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 500;
       border-radius: 8px;
       margin-bottom: 4px;
       text-decoration: none;
@@ -208,6 +233,46 @@ const nav: [Action, string, string, string][] = [
       min-width: 240px;
       max-height: 70vh;
     }
+    .quick {
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--app);
+      min-height: 34px;
+      padding: 5px 10px;
+    }
+    kbd {
+      font: 11px var(--app-font);
+      padding: 2px 5px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface);
+      margin-left: 15px;
+    }
+    .nav a {
+      transition:
+        color 0.2s,
+        background 0.2s,
+        transform 0.2s;
+    }
+    .nav a:hover {
+      transform: translateX(3px);
+    }
+    @media (max-width: 1220px) {
+      .quick span,
+      .quick kbd {
+        display: none;
+      }
+      .quick {
+        border: none;
+        background: transparent;
+        padding: 6px;
+      }
+    }
+    @media (max-width: 1060px) {
+      mat-toolbar {
+        gap: 6px;
+      }
+    }
     .bell {
       position: relative;
     }
@@ -227,6 +292,7 @@ const nav: [Action, string, string, string][] = [
       margin: auto;
     }
     .banner {
+      text-wrap: balance;
       font-size: 10px;
       text-align: center;
       color: var(--muted);
@@ -234,6 +300,9 @@ const nav: [Action, string, string, string][] = [
       padding: 6px 8px 0;
     }
     @media (max-width: 900px) {
+      mat-toolbar h3.grow {
+        font: 600 15px var(--app-font);
+      }
       mat-toolbar {
         gap: 5px;
         padding: 0 12px;
@@ -304,6 +373,28 @@ export class Shell {
       ),
     ),
   );
+  top() {
+    document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
+  }
+  async search() {
+    if (this.dialogs.openDialogs.length || !this.s.valid()) return;
+    const { Search } = await import('./shared/search');
+    // The session can expire or another dialog can open while the search module loads.
+    if (this.dialogs.openDialogs.length || !this.s.valid()) return;
+    this.dialogs.open(Search, {
+      data: this.links(),
+      width: '590px',
+      maxWidth: '94vw',
+      autoFocus: 'input',
+      ariaLabel: 'Search workspace',
+    });
+  }
+  hotkey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (!e.repeat) this.search();
+    }
+  }
   change(e: Event) {
     this.s.filter.set((e.target as HTMLSelectElement).value);
     this.router.navigateByUrl('/dashboard');

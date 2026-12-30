@@ -1,158 +1,195 @@
-import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  inject,
+  signal,
+  input,
+  effect,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { timer } from 'rxjs';
 import { Store } from '../core/store';
-import { Icon } from '../shared/ui';
+import { Saved } from '../core/saved';
+import { Icon, TimeAgo, ThemeService, Ist } from '../shared/ui';
 import { Alerts } from '../shared/alerts';
 import { Chart, count } from '../shared/chart';
 import { MapView } from '../shared/map-view';
-import { threats } from '../core/models';
+import { SightingPoint, threats } from '../core/models';
+
 @Component({
-  imports: [RouterLink, Icon, Alerts, Chart, MapView],
+  selector: 'metric-value',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: ` <div class="stack">
-    <div class="between">
-      <div>
-        <h1>{{ s.field() ? 'Beat summary' : 'Command center' }}</h1>
-        <small
-          >{{ s.user().unit }} ·
-          {{ s.filter() || s.user().jurisdiction.scopeLevel }} overview</small
-        >
-      </div>
-      <a routerLink="/map" class="btn primary"><i ico="map"></i>Tactical map</a>
-    </div>
-    <div class="kpis">
-      @for (k of kpis(); track k[0]) {
-        <a class="panel" [routerLink]="k[3]" [queryParams]="k[4]"
-          ><div class="between">
-            <small>{{ k[0] }}</small
-            ><i [ico]="k[2]" [class.danger]="$index === 2"></i>
-          </div>
-          <strong [class.CRITICAL]="$index === 2">{{ k[1] }}</strong></a
-        >
+  template: '{{display()}}',
+})
+export class MetricValue {
+  value = input.required<number>();
+  display = signal(0);
+  private theme = inject(ThemeService);
+  constructor() {
+    effect((clean) => {
+      const end = this.value();
+      if (!this.theme.motion()) {
+        this.display.set(end);
+        return;
       }
-    </div>
-    @if (s.can('check') && s.pending().length) {
-      <a class="between strip" routerLink="/approvals"
-        ><span>{{ s.pending().length }} requests awaiting review</span><i ico="arrow-right"></i
-      ></a>
-    }
-    <div class="grid">
-      <section class="panel">
-        <div class="between">
-          <h3>Last known locations</h3>
-          <a routerLink="/map">Open map ↗</a>
-        </div>
-        <map-view [list]="s.subjects()" [overview]="true" />
-      </section>
-      <section class="panel"><alert-list /></section>
-      <section class="panel">
-        <h3>Crime categories</h3>
-        <chart-view kind="pie" [data]="data().categories" />
-      </section>
-      <section class="panel">
-        <h3>Threat distribution</h3>
-        <chart-view kind="threat" [data]="data().risk" />
-      </section>
-      <section class="panel">
-        <h3>Sightings · Last 14 days</h3>
-        <chart-view kind="line" [data]="data().days" />
-      </section>
-      <section class="panel">
-        <h3>Operational hotspots</h3>
-        <chart-view kind="horizontal" [data]="data().cities" />
-      </section>
-    </div>
-  </div>`,
-  styles: `
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-    }
-    .kpis a {
-      animation: show 0.45s both;
-      text-decoration: none;
-      padding: 16px;
-    }
-    .kpis small {
-      font-weight: 550;
-    }
-    .kpis strong {
-      color: var(--ink);
-      font-size: 28px;
-    }
-    .kpis .CRITICAL:before {
-      margin-right: 10px;
-      color: var(--red);
-    }
-    .strip {
-      padding: 10px 15px;
-      border: 1px solid var(--line);
-      background: var(--tint);
-      border-radius: 9px;
-      font-size: 13px;
-    }
-    @keyframes show {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
+      const start = performance.now();
+      let frame = 0;
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - start) / 520));
+        this.display.set(Math.round(end * (1 - (1 - t) ** 3)));
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+      clean(() => cancelAnimationFrame(frame));
+    });
+  }
+}
+interface Detail {
+  title: string;
+  rows: { id: string; point?: SightingPoint }[];
+}
+@Component({
+  imports: [Icon, RouterLink, Ist],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: ` <header class="between">
+      <h2>{{ data.title }}</h2>
+      <button aria-label="Close details" class="icon" (click)="ref.close()"><i ico="x"></i></button>
+    </header>
+    <section>
+      @for (r of data.rows; track $index) {
+        @if (s.find(r.id); as c) {
+          <article class="item between">
+            <div class="grow">
+              <a [routerLink]="['/criminals', c.id]" (click)="ref.close()">{{ c.alias }} ↗</a>
+              @if (r.point; as p) {
+                <p>{{ p.city }} · {{ p.source }}</p>
+                <small>{{ p.timestamp | ist }} IST · {{ p.confidence }}%</small>
+              } @else {
+                <p>{{ c.category }}</p>
+                <small>{{ c.status }}</small>
+              }
+            </div>
+            <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+            <a
+              class="btn icon"
+              title="Open route"
+              routerLink="/map"
+              [queryParams]="{ targetIds: c.id }"
+              (click)="ref.close()"
+              ><i ico="map"></i
+            ></a>
+          </article>
+        }
+      } @empty {
+        <p class="empty">No matches in this period</p>
       }
-    }
-    @media (max-width: 1150px) {
-      .kpis {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-    @media (max-width: 640px) {
-      .kpis {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      .kpis a {
-        padding: 12px;
-      }
-      .kpis a:last-child {
-        grid-column: span 2;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .kpis .between {
-        gap: 5px;
-        margin: 0;
-      }
-      .kpis strong {
-        font-size: 23px;
-      }
-    }
-  `,
+    </section>`,
+  styles:
+    'header{padding:15px 20px;border-bottom:1px solid var(--line)}section{padding:2px 20px 18px;overflow:auto}article:first-child{border-top:0}article{font-size:13px}',
+})
+export class Details {
+  data = inject<Detail>(MAT_DIALOG_DATA);
+  ref = inject(MatDialogRef<Details>);
+  s = inject(Store);
+}
+const dayFormat = new Intl.DateTimeFormat('en-IN', {
+  day: '2-digit',
+  month: 'short',
+  timeZone: 'Asia/Kolkata',
+});
+const day = (ts: number | string) => dayFormat.format(new Date(ts));
+const ms = 86400000;
+const tones = { LOW: '#0c9986', MEDIUM: '#1871df', HIGH: '#df8424', CRITICAL: '#dc3551' };
+type Metric = [string, number, string, string, Record<string, string>, string];
+@Component({
+  imports: [RouterLink, Icon, Alerts, Chart, MapView, MetricValue, TimeAgo],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss',
 })
 export class Dashboard {
   s = inject(Store);
-  kpis = computed<[string, number, string, string, Record<string, string>][]>(() => {
-    const list = this.s.roster();
+  theme = inject(ThemeService);
+  saved = inject(Saved);
+  dialogs = inject(MatDialog);
+  tick = toSignal(timer(60000, 60000), { initialValue: -1 });
+  days = signal(14);
+  modes = ['Latest', 'Routes', 'Heatmap'];
+  mode = signal('Latest');
+  pinned = signal(false);
+  list = computed(() => (this.pinned() ? this.saved.list() : this.s.subjects()));
+  // Use calendar days in IST for the map, event counts and chart selection.
+  dates = computed(() => {
+    this.tick();
+    const now = Date.now();
+    return Array.from({ length: this.days() }, (_, i) => day(now - (this.days() - 1 - i) * ms));
+  });
+  window = computed(() => {
+    this.tick();
+    // Shift by UTC+05:30 before rounding to midnight, then convert the cutoff back to UTC.
+    const start = Math.floor((Date.now() + 19800000) / ms) * ms - 19800000 - (this.days() - 1) * ms;
+    return this.list()
+      .map((c) => ({ ...c, history: c.history.filter((p) => Date.parse(p.timestamp) >= start) }))
+      .filter((c) => c.history.length);
+  });
+  from = computed(() => {
+    this.tick();
+    return new Date(Date.now() + 19800000 - (this.days() - 1) * ms).toISOString().slice(0, 10);
+  });
+  palette = computed(() => this.window().map((c) => tones[c.threatLevel]));
+  layers = computed(() =>
+    this.mode() === 'Latest'
+      ? ['Waypoints']
+      : this.mode() === 'Heatmap'
+        ? ['Heatmap']
+        : ['Route', 'Arrows', 'Waypoints'],
+  );
+  points = computed(() =>
+    this.window()
+      .flatMap((c) => c.history.map((point) => ({ id: c.id, point })))
+      .sort((a, b) => b.point.timestamp.localeCompare(a.point.timestamp)),
+  );
+  recent = computed(() =>
+    this.list()
+      .slice()
+      .sort((a, b) => b.lastSeen.localeCompare(a.lastSeen)),
+  );
+  ids = computed(() =>
+    this.window()
+      .map((c) => c.id)
+      .join(','),
+  );
+  kpis = computed<Metric[]>(() => {
+    // Header totals stay posting-wide when the user narrows the charts to saved subjects.
+    const r = this.s.roster();
     return [
-      ['Tracked subjects', list.length, 'users-round', '/criminals', {}],
+      ['Tracked subjects', r.length, 'users-round', '/criminals', {}, 'var(--blue)'],
       [
         'Active warrants',
-        list.filter((c) => ['NBW Active', 'LOC Issued'].includes(c.warrantStatus)).length,
+        r.filter((c) => ['NBW Active', 'LOC Issued'].includes(c.warrantStatus)).length,
         'scale',
         '/criminals',
         { active: 'yes' },
+        'var(--amber)',
       ],
       [
         'Critical threat',
-        list.filter((c) => c.threatLevel === 'CRITICAL').length,
+        r.filter((c) => c.threatLevel === 'CRITICAL').length,
         'shield-alert',
         '/criminals',
         { threat: 'CRITICAL' },
+        'var(--red)',
       ],
       [
         'In custody',
-        list.filter((c) => c.status.startsWith('Arrested')).length,
+        r.filter((c) => c.status.startsWith('Arrested')).length,
         'lock-keyhole',
         '/criminals',
         { status: 'Arrested / In Custody' },
+        'var(--green)',
       ],
       this.s.field()
         ? [
@@ -161,34 +198,56 @@ export class Dashboard {
             'siren',
             '/geofences',
             {},
+            'var(--amber)',
           ]
-        : ['Pending approvals', this.s.pending().length, 'clipboard-check', '/approvals', {}],
+        : [
+            'Pending approvals',
+            this.s.pending().length,
+            'clipboard-check',
+            '/approvals',
+            {},
+            'light-dark(#7450c9,#c8adff)',
+          ],
     ];
   });
   data = computed(() => {
-    const list = this.s.subjects(),
-      h = list.flatMap((c) => c.history),
-      day = (d: Date) =>
-        d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' });
-    const days = Object.fromEntries(
-      Array.from({ length: 14 }, (_, i) => [day(new Date(Date.now() - (13 - i) * 86400000)), 0]),
+    const c = this.list(),
+      points = this.points();
+    const daily = count(points, (p) => day(p.point.timestamp));
+    const categories = count(c, (x) => x.category);
+    const risk = Object.fromEntries(
+      threats.map((t) => [t, c.filter((x) => x.threatLevel === t).length]),
     );
-    for (const p of h) {
-      const k = day(new Date(p.timestamp));
-      if (k in days) days[k]++;
-    }
-    return {
-      days,
-      categories: count(list, (c) => c.category),
-      risk: Object.fromEntries(
-        threats.map((t) => [t, list.filter((c) => c.threatLevel === t).length]),
-      ),
-      cities: Object.fromEntries(
-        Object.entries(count(h, (p) => p.city))
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 6)
-          .reverse(),
-      ),
-    };
+    const days = Object.fromEntries(this.dates().map((d) => [d, daily[d] || 0]));
+    const cities = Object.fromEntries(
+      Object.entries(count(points, (x) => x.point.city))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .reverse(),
+    );
+    return [
+      { title: 'Sightings · ' + this.days() + ' days', kind: 'line', values: days },
+      { title: 'Top cities · ' + this.days() + ' days', kind: 'horizontal', values: cities },
+      { title: 'Crime categories', kind: 'pie', values: categories },
+      { title: 'Threat distribution', kind: 'threat', values: risk },
+    ];
   });
+  details(kind: string, name: string) {
+    const events = kind === 'line' || kind === 'horizontal';
+    const rows = events
+      ? this.points().filter(
+          ({ point }) => !name || name === (kind === 'line' ? day(point.timestamp) : point.city),
+        )
+      : this.list()
+          .filter((c) => !name || name === (kind === 'pie' ? c.category : c.threatLevel))
+          .map((c) => ({ id: c.id }));
+    const title = [name || (events ? 'Sightings' : 'Subjects'), rows.length].join(' · ');
+    this.dialogs.open<Details, Detail>(Details, {
+      data: { title, rows },
+      width: '540px',
+      maxWidth: '94vw',
+      maxHeight: '78dvh',
+      ariaLabel: title,
+    });
+  }
 }

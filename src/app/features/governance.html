@@ -58,11 +58,24 @@
     }
     @case ('cases') {
       <header class="between">
-        <h1>FIR & cases</h1>
+        <h1>FIR & cases <small>{{ cases().length }} records</small></h1>
         @if (s.can('fir')) {
           <button class="primary" (click)="editCase()">Register FIR</button>
         }
       </header>
+      <div class="row">
+        @for (st of caseStatuses; track st) {
+          <button
+            type="button"
+            class="pill"
+            style="border:1px solid var(--line);cursor:pointer"
+            [style.background]="form.controls.status.value === st ? 'var(--tint)' : 'var(--surface)'"
+            (click)="form.controls.status.setValue(form.controls.status.value === st ? '' : st)"
+          >
+            {{ st }}: {{ countStatus(st) }}
+          </button>
+        }
+      </div>
       <div [formGroup]="form" class="row filters panel">
         <label>FIR number<input formControlName="search" /></label
         ><label>Police station<input formControlName="station" /></label
@@ -112,15 +125,22 @@
       <header class="between">
         <h1>Audit log</h1>
         <div class="row">
-          <span [class]="s.integrity() ? 'pill success' : 'pill danger'">{{
-            s.integrity() ? 'Chain verified' : 'Chain mismatch'
-          }}</span
+          <span
+            [class]="s.integrity() ? 'pill success' : 'pill danger'"
+            title="Simulated client-side FNV hash chain check across local training entries"
+            >{{ s.integrity() ? 'Chain verified' : 'Chain mismatch' }}</span
           ><button class="primary" (click)="exports.audit(audit())">Export CSV</button>
         </div>
       </header>
       <div [formGroup]="form" class="row filters panel">
-        <label>Search<input formControlName="search" /></label
-        ><label>Action<input formControlName="action" /></label
+        <label>Search<input formControlName="search" placeholder="Details, reason, hash…" /></label
+        ><label
+          >Action<select formControlName="action">
+            <option value="">All actions</option>
+            @for (act of auditActions(); track act) {
+              <option [value]="act">{{ act }}</option>
+            }
+          </select></label
         ><label>Officer / PIS<input formControlName="badge" /></label
         ><label>Station / district<input formControlName="station" /></label
         ><label>From<input type="date" formControlName="from" /></label

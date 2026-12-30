@@ -1,46 +1,47 @@
 @use '@angular/material' as mat;
-@import '@fontsource/ibm-plex-mono/latin-500.css';
 @font-face {
-  font-family: Inter;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-family: 'Roboto Condensed';
+  src: url('@fontsource-variable/roboto-condensed/files/roboto-condensed-latin-wght-normal.woff2')
+    format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 html {
+  --app-font: 'Segoe UI', system-ui, -apple-system, 'Roboto', Arial, sans-serif;
   @include mat.theme(
     (
       color: mat.$azure-palette,
-      typography: Inter,
+      typography: ('Segoe UI', system-ui, sans-serif),
       density: -2,
     )
   );
 }
 body.theme-light,
 body {
-  --app: #f3f6fb;
-  --surface: #fff;
-  --ink: #0d213e;
-  --muted: #54657d;
-  --line: #dce4ef;
-  --field: #c5d0df;
-  --blue: #145cce;
-  --tint: #e8f1ff;
-  --amber: #995406;
-  --red: #bd293c;
-  --green: #007f68;
+  --app: #eef2f7;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #1e293b;
+  --line: #cbd5e1;
+  --field: #64748b;
+  --blue: #1d4ed8;
+  --tint: #dbeafe;
+  --amber: #b45309;
+  --red: #dc2626;
+  --green: #059669;
 }
 body.theme-dark {
-  --app: #0b1120;
-  --surface: #142137;
-  --ink: #f4f8ff;
-  --muted: #afc0d7;
-  --line: #2b3c56;
-  --field: #465977;
-  --blue: #60caff;
-  --tint: #173858;
-  --amber: #ffbd5f;
-  --red: #ff8291;
-  --green: #41dfae;
+  --app: #0a101f;
+  --surface: #132038;
+  --ink: #f8fafc;
+  --muted: #e2e8f0;
+  --line: #334a6b;
+  --field: #64748b;
+  --blue: #38bdf8;
+  --tint: #173c63;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --green: #34d399;
 }
 * {
   box-sizing: border-box;
@@ -49,10 +50,7 @@ body {
   margin: 0;
   background: var(--app);
   color: var(--ink);
-  font:
-    14px/1.5 Inter,
-    Arial,
-    sans-serif;
+  font: 500 15px/1.55 var(--app-font);
   -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -63,31 +61,38 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 24px;
-  letter-spacing: -0.8px;
+  font-size: 28px;
+  font-weight: 800;
+  color: inherit;
+  letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 19px;
-  letter-spacing: -0.45px;
+  font-size: 21px;
+  font-weight: 700;
+  color: inherit;
+  letter-spacing: -0.01em;
 }
 h3 {
-  font-size: 15px;
-  letter-spacing: -0.15px;
+  font-size: 17px;
+  font-weight: 700;
+  color: inherit;
+  letter-spacing: normal;
 }
 small,
 .hint {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 .mono {
-  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
 }
 .brand {
   display: flex;
   align-items: center;
   gap: 11px;
   font-weight: 740;
-  letter-spacing: -1px;
+  letter-spacing: normal;
 }
 .brand img {
   width: 32px;
@@ -109,9 +114,7 @@ button,
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font:
-    600 13px Inter,
-    sans-serif;
+  font: 600 14px var(--app-font);
   color: inherit;
   min-height: 37px;
   padding: 8px 13px;
@@ -188,9 +191,7 @@ select {
   min-width: 0;
   width: 100%;
   padding: 10px 12px;
-  font:
-    400 13px Inter,
-    sans-serif;
+  font: 500 14px var(--app-font);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--field);
@@ -297,10 +298,10 @@ body:is(.theme-dark, .theme-light) {
 .pill {
   display: inline-flex;
   align-items: center;
-  font-weight: 600;
-  font-size: 11px;
+  font-weight: 700;
+  font-size: 12px;
   gap: 5px;
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 6px;
   background: var(--tint);
   color: var(--blue);
@@ -349,7 +350,7 @@ body:is(.theme-dark, .theme-light) {
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 13px;
+  font-size: 14px;
 }
 td,
 th {
@@ -358,7 +359,8 @@ th {
   border-bottom: 1px solid var(--line);
 }
 th {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--muted);
 }
 .avatar {
@@ -379,17 +381,47 @@ th {
   padding: 24px;
 }
 .night-map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.84) saturate(0.7);
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(1.06) saturate(0.75);
 }
 .leaflet-container.night-map {
-  background: #122236;
+  background: #0d1624;
+}
+.nt-popup {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.nt-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nt-popup-meta {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.nt-popup-act {
+  font-size: 12px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
+}
+.nt-popup-link {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--blue) !important;
+  margin-top: 2px;
+}
+.mat-mdc-snack-bar-container {
+  margin-top: 66px !important;
 }
 .leaflet-container {
   z-index: 0;
   background: #cbdce5;
-  font:
-    12px Inter,
-    sans-serif;
+  font: 12px var(--app-font);
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
@@ -465,4 +497,63 @@ th {
     animation: none !important;
     transition: none !important;
   }
+}
+
+html.still *,
+html.still *::before,
+html.still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  mat-sidenav-content main > router-outlet + * {
+    display: block;
+    animation: page-in 0.28s ease-out both;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: none;
+    }
+  }
+}
+.segment {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--app);
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.segment button {
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 11px;
+  min-height: 29px;
+  background: transparent;
+  border-radius: 6px;
+}
+.segment button:is(:hover, [aria-pressed='true']) {
+  background: var(--surface);
+  color: var(--blue);
+  box-shadow: 0 1px 4px #0d284219;
+}
+.segment button:disabled {
+  background: transparent;
+  box-shadow: none;
 }

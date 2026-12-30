@@ -6,6 +6,46 @@
     </div>
     <div class="visual">
       <img src="intelligence.svg" alt="Illustration of connected cities across India" />
+      <svg class="signals" viewBox="0 0 660 570" aria-hidden="true">
+        <defs>
+          <linearGradient id="sweep" x1="0" x2="1">
+            <stop stop-color="#16ddff" stop-opacity="0" />
+            <stop offset="1" stop-color="#16ddff" stop-opacity=".21" />
+          </linearGradient>
+        </defs>
+        <g class="beam">
+          <path d="M305 268L175 83A226 226 0 0 1 305 42Z" fill="url(#sweep)" />
+          <path d="M305 268V42" stroke="#76eaff" stroke-opacity=".6" />
+        </g>
+        <path
+          class="signal-path"
+          pathLength="100"
+          d="M168 330Q132 204 238 154Q355 173 428 281Q338 243 276 356L244 438Q176 407 168 330Z"
+        />
+        <path
+          class="signal-path return"
+          pathLength="100"
+          d="M168 330Q233 293 276 356Q292 242 238 154"
+        />
+        @for (
+          pt of [
+            [168, 330],
+            [238, 154],
+            [428, 281],
+            [276, 356],
+            [244, 438],
+          ];
+          track $index
+        ) {
+          <circle
+            class="ping"
+            [style.animation-delay.s]="-$index * 0.81"
+            [attr.cx]="pt[0]"
+            [attr.cy]="pt[1]"
+            r="10"
+          />
+        }
+      </svg>
     </div>
     <div class="hero">
       <div class="eyebrow"><span></span> GEOSPATIAL INTELLIGENCE</div>
@@ -18,11 +58,27 @@
   <section class="entry">
     <header>
       <div class="online mono"><b></b> SYSTEM ONLINE</div>
+      @if (!theme.prefersStatic()) {
+        <button
+          class="motion"
+          [attr.aria-label]="theme.motion() ? 'Pause animations' : 'Enable animations'"
+          [title]="theme.motion() ? 'Pause animations' : 'Enable animations'"
+          (click)="theme.paused.set(!theme.paused())"
+        >
+          <i [ico]="theme.motion() ? 'pause' : 'play'"></i>
+        </button>
+      }
       <theme-toggle />
     </header>
     <div class="box">
       <h2>Officer login</h2>
-      <p>Authenticate to access the command center.</p>
+      <div class="intro-line" aria-live="polite">
+        @if (officer()) {
+          <div class="preview"><i ico="badge-check"></i>{{ scope() }}</div>
+        } @else {
+          <p>Authenticate to access the command center.</p>
+        }
+      </div>
       <form [formGroup]="form" (ngSubmit)="submit()">
         @if (!otp()) {
           <label
@@ -67,9 +123,9 @@
         @if (error()) {
           <span role="alert" class="danger">{{ error() }}</span>
         }
-        <button class="primary enter" [disabled]="busy()">
-          {{ busy() ? 'AUTHENTICATING…' : otp() ? 'VERIFY' : 'AUTHENTICATE' }}
-          <i ico="arrow-right"></i>
+        <button class="enter" [disabled]="busy()">
+          <i [ico]="busy() ? 'refresh-cw' : 'fingerprint'"></i>
+          <span>{{ busy() ? 'AUTHENTICATING…' : otp() ? 'VERIFY' : 'AUTHENTICATE' }}</span>
         </button>
       </form>
       <div class="rule"><span>Quick Demo Access</span></div>
@@ -78,19 +134,21 @@
         <strong>AUTHENTICATE</strong> to login.
       </p>
       <div class="roles">
-        @for (i of options.slice(0, extra() ? 9 : 6); track i) {
+        @for (i of options; track i) {
           <button
             [class.selected]="chosen() === i"
+            [style.--n]="$index"
+            [disabled]="busy() || !s.db().officers[i].active"
             [attr.aria-pressed]="chosen() === i"
             (click)="fill(i)"
           >
-            <i [ico]="icons[i]"></i>{{ cfg.labels[i] }}
+            <i [ico]="icons[roleIndex(i)]"></i>{{ cfg.labels[roleIndex(i)] }}
+            @if (chosen() === i) {
+              <i class="tick" ico="circle-check"></i>
+            }
           </button>
         }
       </div>
-      <button class="link more" (click)="extra.set(!extra())">
-        {{ extra() ? 'Fewer roles' : 'More roles' }} <i ico="chevron-down"></i>
-      </button>
     </div>
     <footer>
       <i ico="shield-alert"></i><span>{{ cfg.banner }}</span>

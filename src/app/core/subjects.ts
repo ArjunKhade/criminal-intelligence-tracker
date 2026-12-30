@@ -51,11 +51,7 @@ export class Subjects {
   s = inject(Store);
   dialogs = inject(Dialogs);
   locationFields(p?: SightingPoint): Field[] {
-    const options = this.s.analyst()
-      ? sources.filter((s) => /IPDR|CDR/.test(s))
-      : this.s.field()
-        ? [sources[8]]
-        : sources;
+    const options = this.s.field() ? [sources[8]] : sources;
     return [
       field('city', 'City', p?.city),
       field('district', 'District', p?.district),
@@ -120,25 +116,6 @@ export class Subjects {
   }
   async edit(c?: Criminal) {
     const s = this.s;
-    if (c && s.analyst()) {
-      const v = await this.dialogs.ask('Update intelligence', [
-        field('tags', 'Tags', c.tags.join(', ')),
-        area('mo', 'Intelligence', c.identification.modusOperandi.join(', ')),
-      ]);
-      if (v)
-        s.save(
-          'edit',
-          'SUBJECT_UPDATE',
-          c.id,
-          (d) => {
-            const a = d.subjects.find((x) => x.id === c.id)!;
-            a.tags = v.list('tags');
-            a.identification.modusOperandi = v.list('mo');
-          },
-          c,
-        );
-      return;
-    }
     const profile = c?.identification,
       draft = !c && s.io();
     const firs = s.cases().map((f) => f.firNumber);
@@ -163,7 +140,7 @@ export class Subjects {
             ),
           ]
         : []),
-      ...(!c || s.can('post') || s.user().role === 'dgp_igp'
+      ...(!c || s.can('post')
         ? [check('sealed', 'Sealed dossier', c?.isSealed)]
         : []),
       title('Legal references'),
@@ -223,7 +200,7 @@ export class Subjects {
       tags: v.list('tags'),
       status: c?.status ?? v.option('status', statuses),
       warrantStatus: c?.warrantStatus ?? v.option('warrant', warrants),
-      isSealed: c && !s.can('post') && u.role !== 'dgp_igp' ? c.isSealed : v.bool('sealed'),
+      isSealed: c && !s.can('post') ? c.isSealed : v.bool('sealed'),
       homeJurisdiction: c?.homeJurisdiction ?? { ...u.jurisdiction, scopeLevel: 'Station' },
       legalSections: [legal(v), ...(c?.legalSections.slice(1) ?? [])],
       linkedFirNumbers: v.list('fir'),

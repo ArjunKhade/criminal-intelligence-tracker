@@ -20,9 +20,22 @@
             <option [value]="x.id" [selected]="c.id === x.id">{{ x.alias }}</option>
           }
         </select>
-        <div class="between">
-          <a [routerLink]="['/criminals', c.id]">{{ c.id }} ↗</a
-          ><span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+        <div class="row profile-head">
+          <span
+            class="avatar"
+            [style.background]="'hsl(' + ((c.alias.charCodeAt(0) * 19) % 360) + ' 70% 88%)'"
+            style="color: #0d213e"
+            >{{ c.fullName[0] + (c.fullName.split(' ')[1]?.[0] || '') }}</span
+          >
+          <div class="grow profile-meta">
+            <a [routerLink]="['/criminals', c.id]" class="alias-link">{{ c.alias }} ↗</a>
+            <small>{{ c.fullName }} · {{ c.id }}</small>
+          </div>
+          <span [class]="'pill ' + c.threatLevel">{{ c.threatLevel }}</span>
+        </div>
+        <div class="row profile-chips">
+          <span class="pill">{{ c.status }}</span>
+          <span class="pill WARNING">{{ c.warrantStatus }}</span>
         </div>
         <div class="metrics">
           <span>{{ metrics().distance }} km</span><span>{{ metrics().speed }} km/h</span
@@ -30,7 +43,10 @@
         </div>
         <div class="actions">
           @for (n of [1, 7, 14, 0]; track n) {
-            <button [class.active]="days() === n" (click)="preset(n)">
+            <button
+              [class.active]="days() === n && !dates().from && !dates().to"
+              (click)="preset(n)"
+            >
               {{ n === 0 ? 'All' : n === 1 ? '24h' : n + 'd' }}
             </button>
           }
@@ -56,7 +72,8 @@
               <button
                 (mouseenter)="map()?.highlight(p, true)"
                 (mouseleave)="map()?.highlight(p, false)"
-                (click)="map()?.focus(p)"
+                [class.current]="p.id === point()?.id"
+                (click)="jump(c.history.length - 1 - $index, true)"
               >
                 {{ p.city }}<small>{{ p.timestamp | ist }} · {{ p.source }}</small>
                 @if (dwell(p, c.history[$index + 1]); as d) {
@@ -109,7 +126,16 @@
             </mat-menu>
           </div>
           <div class="actions">
-            <button class="icon" title="Fit to route" (click)="map()?.fit()">
+            <button
+              class="icon"
+              [attr.aria-pressed]="following()"
+              [class.active]="following()"
+              title="Follow replay"
+              (click)="follow()"
+            >
+              <i ico="navigation"></i>
+            </button>
+            <button class="icon" title="Fit to route" (click)="following.set(false); map()?.fit()">
               <i ico="focus"></i></button
             ><button
               class="icon"
@@ -150,15 +176,40 @@
         }
         @if (point(); as p) {
           <div class="row play">
-            <button class="icon" [title]="playing() ? 'Pause' : 'Play'" (click)="play()">
+            <button
+              class="icon"
+              title="Previous sighting"
+              [disabled]="progress() === 0"
+              (click)="jump(progress() % 1 ? index() : index() - 1)"
+            >
+              <i ico="step-back"></i>
+            </button>
+            <button
+              class="icon"
+              [disabled]="route().length < 2"
+              [title]="playing() ? 'Pause' : 'Play'"
+              (click)="play()"
+            >
               <i [ico]="playing() ? 'pause' : 'play'"></i></button
-            ><button class="icon" title="Stop" (click)="stop()"><i ico="square"></i></button>
-            <mat-slider [min]="0" [max]="route().length - 1 || 1" [step]="0.001"
+            ><button
+              class="icon"
+              title="Next sighting"
+              [disabled]="index() >= route().length - 1"
+              (click)="jump(index() + 1)"
+            >
+              <i ico="step-forward"></i>
+            </button>
+            <button class="icon" title="Stop" (click)="stop()"><i ico="square"></i></button>
+            <mat-slider
+              [disabled]="route().length < 2"
+              [min]="0"
+              [max]="route().length - 1 || 1"
+              [step]="0.001"
               ><input
                 matSliderThumb
                 aria-label="Replay"
                 [value]="progress()"
-                (input)="seek(+$any($event.target).value)"
+                (input)="pause(); seek(+$any($event.target).value)"
             /></mat-slider>
             <select aria-label="Speed" (change)="speed.set(+$any($event.target).value)">
               @for (n of [1, 2, 5, 10]; track n) {
@@ -166,7 +217,16 @@
               }
             </select>
           </div>
-          <small>{{ c.alias }} · {{ p.city }} · {{ p.timestamp | ist }} IST</small>
+          <div class="reading between">
+            <div>
+              <b>{{ c.alias }} · {{ p.city }}</b>
+              @if (progress() % 1 && route()[index() + 1]; as next) {
+                → {{ next.city }}
+              }
+              <small>{{ p.timestamp | ist }} IST · {{ p.source }}</small>
+            </div>
+            <div class="mono">{{ travelled() }} km · {{ index() + 1 }} / {{ route().length }}</div>
+          </div>
         } @else {
           <small>No sightings in range</small>
         }

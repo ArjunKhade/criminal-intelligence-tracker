@@ -1,0 +1,256 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.metric {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  padding: 16px 14px;
+  position: relative;
+  overflow: hidden;
+  transition:
+    box-shadow 0.23s,
+    border-color 0.23s,
+    transform 0.23s;
+  animation: reveal 0.48s ease-out backwards;
+  animation-delay: calc(var(--index) * 65ms);
+}
+.metric:hover {
+  text-decoration: none;
+  border-color: var(--tone);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px #0d30530e;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.metric .badge {
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--tone);
+  border-radius: 12px;
+}
+.metric .badge i {
+  font-size: 21px;
+}
+.metric strong {
+  display: flex;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  align-items: center;
+  line-height: 1.3;
+  gap: 10px;
+}
+.metric strong i {
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 16px;
+  color: var(--tone);
+}
+.metric:hover strong i {
+  opacity: 1;
+}
+.metric small {
+  display: block;
+  font-weight: 540;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+.metric:nth-child(3) .badge {
+  animation: glow 2.8s infinite;
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 5px #ff324015;
+  }
+}
+.controls .segment {
+  background: var(--surface);
+}
+.controls .segment [aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: none;
+}
+.controls i {
+  font-size: 15px;
+}
+.overview {
+  grid-template-columns: minmax(0, 1.45fr) minmax(346px, 1fr);
+  align-items: stretch;
+}
+.spatial {
+  display: flex;
+  flex-direction: column;
+}
+.spatial map-view {
+  flex: 1;
+  min-height: 282px;
+}
+h3 i {
+  color: var(--blue);
+}
+.segment button {
+  font-size: 12px;
+}
+.space {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 13px;
+  min-height: 270px;
+  background: var(--app);
+  border-radius: 10px;
+}
+.space i {
+  font-size: 32px;
+}
+.foot {
+  margin-top: 10px;
+  min-height: 22px;
+}
+.foot button,
+.foot a,
+.roster a,
+.panel .link {
+  font-size: 12px;
+}
+.foot button,
+.panel .link {
+  padding: 0;
+  min-height: 22px;
+  gap: 4px;
+}
+.link i {
+  font-size: 14px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.subject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px;
+  background: var(--app);
+  border-radius: 10px;
+  animation: reveal 0.3s both;
+}
+.subject a {
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.subject .icon {
+  color: var(--muted);
+}
+.subject .icon:hover,
+.subject [aria-pressed='true'] {
+  color: var(--blue);
+}
+.subject small {
+  display: block;
+  font-weight: 420;
+}
+@media (max-width: 1260px) {
+  .metric {
+    padding: 12px;
+    gap: 8px;
+  }
+  .metric .badge {
+    padding: 8px;
+  }
+  .metric .badge i {
+    font-size: 18px;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+  .metric strong {
+    font-size: 23px;
+  }
+}
+@media (max-width: 1140px) {
+  .metric {
+    align-items: start;
+    flex-direction: column;
+  }
+  .metric .badge {
+    border-radius: 9px;
+  }
+  .metric div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 900px) {
+  .overview,
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metric {
+    padding: 11px;
+  }
+  .cards {
+    gap: 6px;
+  }
+  .subject {
+    padding: 6px;
+  }
+  .spatial map-view {
+    min-height: 300px;
+  }
+}
+@media (max-width: 680px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metric {
+    flex-direction: row;
+    align-items: center;
+  }
+  .metric:last-child {
+    grid-column: 1/-1;
+  }
+  .metric:last-child div {
+    flex-direction: row;
+    align-items: center;
+  }
+  .metric:last-child small {
+    margin: 0;
+  }
+  .metric strong {
+    font-size: 21px;
+  }
+  .controls > .row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .controls > .segment,
+  .spatial .segment {
+    width: 100%;
+  }
+  .segment button {
+    padding: 6px 9px;
+    flex: 1;
+  }
+  header .btn {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  header .btn i:last-child {
+    display: none;
+  }
+}

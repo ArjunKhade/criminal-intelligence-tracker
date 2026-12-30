@@ -64,9 +64,7 @@
   align-items: center;
   gap: 10px;
   color: #6edbff;
-  font:
-    500 12px 'IBM Plex Mono',
-    monospace;
+  font: 500 12px var(--app-font);
   letter-spacing: 1.6px;
 }
 .eyebrow span {
@@ -75,9 +73,10 @@
   background: #5bdcff;
 }
 h1 {
+  color: #ffffff;
   font-size: clamp(30px, 3.05vw, 56px);
   line-height: 1.15;
-  letter-spacing: -1.6px;
+  letter-spacing: normal;
   margin: 15px 0 30px;
 }
 .stamp {
@@ -133,7 +132,7 @@ theme-toggle {
 }
 h2 {
   font-size: 34px;
-  letter-spacing: -1.2px;
+  letter-spacing: normal;
   margin: 0 0 7px;
 }
 p {
@@ -176,10 +175,33 @@ label {
   margin-top: -3px;
 }
 .enter {
-  font-size: 13px;
-  letter-spacing: 1.25px;
-  height: 49px;
-  box-shadow: 0 4px 9px #1960e321;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  height: 48px;
+  gap: 10px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+
+  i {
+    font-size: 22px;
+    color: var(--ink);
+    transition: color 0.18s;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--tint);
+    border-color: var(--line);
+    color: var(--blue);
+
+    i {
+      color: var(--blue);
+    }
+  }
 }
 .rule {
   display: flex;
@@ -197,6 +219,7 @@ label {
   background: var(--line);
 }
 .hint {
+  text-wrap: balance;
   font-size: 13px;
   line-height: 1.6;
   text-align: center;
@@ -244,9 +267,7 @@ footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  font:
-    500 10px 'IBM Plex Mono',
-    monospace;
+  font: 500 10px var(--app-font);
   letter-spacing: 0.35px;
   color: var(--muted);
   line-height: 1.6;
@@ -336,5 +357,172 @@ footer i {
   }
   .roles {
     margin: 12px 0 4px;
+  }
+}
+
+.signals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.beam {
+  transform-origin: 305px 268px;
+  animation: scan 10s linear infinite;
+}
+.signal-path {
+  stroke: #ecffff;
+  fill: none;
+  stroke-dasharray: 4 46;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #00fcff);
+  animation: transit 8s linear infinite;
+}
+.return {
+  stroke-dasharray: 8 92;
+  animation-duration: 4.5s;
+  animation-direction: reverse;
+}
+.ping {
+  stroke: #5efaff;
+  stroke-width: 1.2;
+  fill: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: send 4s ease-out infinite;
+}
+@keyframes scan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes transit {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes send {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.55);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+:host-context(.still) .signals {
+  display: none;
+}
+.motion {
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  border: 0;
+  color: var(--muted);
+  margin-right: -16px;
+  background: transparent;
+}
+.motion i {
+  font-size: 15px;
+}
+.brand,
+.hero,
+.box,
+.preview {
+  animation: arrive 0.55s ease-out both;
+}
+.hero {
+  animation-delay: 0.12s;
+}
+.intro-line {
+  min-height: 23px;
+}
+.preview {
+  font-size: 14px;
+  color: var(--blue);
+  font-weight: 550;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.roles button {
+  position: relative;
+  animation: arrive 0.35s ease-out backwards;
+  animation-delay: calc(var(--n) * 45ms);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.roles button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px #0a4c9f12;
+}
+.roles .tick {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  font-size: 14px;
+  animation: arrive 0.2s both;
+}
+.roles button.selected {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.enter i {
+  transition: transform 0.2s;
+}
+.enter:hover i {
+  transform: translateX(5px);
+}
+.enter:disabled i {
+  animation: scan 0.9s linear infinite;
+}
+.input {
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@media (max-width: 900px) {
+  .motion {
+    color: white;
+  }
+  .motion:hover {
+    background: #ffffff20;
+  }
+  .intro:before {
+    mask-image: none;
+  }
+  .intro:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 45%, #46c6ff18, transparent 55%);
+    background-size: 200% 100%;
+    animation: shimmer 5s infinite linear;
+    pointer-events: none;
+  }
+  .intro-line p {
+    font-size: 14px;
+  }
+  .intro-line .preview {
+    font-size: 13px;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100%;
+  }
+  to {
+    background-position: -100%;
   }
 }

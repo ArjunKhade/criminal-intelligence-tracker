@@ -6,7 +6,7 @@ import { verified } from './audit';
 import { TimeAgo, Ist } from '../shared/ui';
 import { csv, geojson } from './export';
 const d = seed(),
-  [admin, hq, sp, acp, sho, io, cyber, beat, auditor] = d.officers;
+  [admin, sp, sho, io, beat, auditor] = d.officers;
 const [a, b] = d.subjects;
 describe('Geometry', () => {
   it('uses spherical distance', () => {
@@ -40,12 +40,12 @@ describe('Geometry', () => {
   });
 });
 describe('Access policy', () => {
-  it('restricts state, district, circle and station scopes', () => {
+  it('restricts state, district and station scopes', () => {
     expect(
-      [admin, hq, sp, acp, sho, io, cyber, beat, auditor].map(
+      [admin, sp, sho, io, beat, auditor].map(
         (o) => d.subjects.filter((c) => visible(o, c)).length,
       ),
-    ).toEqual([12, 4, 3, 2, 2, 2, 2, 1, 2]);
+    ).toEqual([15, 6, 4, 4, 1, 2]);
   });
   it('requires station attributes', () => {
     expect(covers({ ...sho.jurisdiction, policeStationCode: undefined }, a.homeJurisdiction)).toBe(

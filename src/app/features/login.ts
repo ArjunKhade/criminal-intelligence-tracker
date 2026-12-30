@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Store } from '../core/store';
+import { roles } from '../core/models';
 import { APP_CONSTANTS } from '../core/policy';
-import { Icon, ThemeToggle } from '../shared/ui';
+import { Icon, ThemeToggle, ThemeService } from '../shared/ui';
 @Component({
   imports: [ReactiveFormsModule, Icon, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -12,21 +13,37 @@ import { Icon, ThemeToggle } from '../shared/ui';
 export class Login {
   s = inject(Store);
   cfg = APP_CONSTANTS;
+  theme = inject(ThemeService);
+  officer = computed(() => this.s.db().officers[this.chosen()]);
+  roleIndex(i: number) {
+    return roles.indexOf(this.s.db().officers[i].role);
+  }
+  scope = computed(() => {
+    const o = this.officer();
+    if (!o) return '';
+    const j = o.jurisdiction;
+    const location = {
+      National: 'All India',
+      State: j.state,
+      Zone: j.zone,
+      District: j.district,
+      Circle: j.subDivision,
+      Station: j.policeStationCode,
+      Cell: j.state,
+    }[j.scopeLevel];
+    return [location, o.unit].filter(Boolean).join(' · ');
+  });
   chosen = signal(-1);
   error = signal('');
   reveal = signal(false);
   busy = signal(false);
   otp = signal(false);
-  extra = signal(false);
-  options = [0, 2, 4, 5, 7, 8, 1, 3, 6];
+  options = [0, 1, 2, 3, 4, 5];
   icons = [
     'shield-check',
-    'landmark',
     'badge-check',
-    'shield-half',
     'building-2',
     'user-round-search',
-    'scan-line',
     'user-round',
     'clipboard-check',
   ];
@@ -38,6 +55,7 @@ export class Login {
   });
   fill(i: number) {
     this.chosen.set(i);
+    this.reveal.set(false);
     this.otp.set(false);
     this.error.set('');
     this.form.patchValue({
@@ -47,6 +65,7 @@ export class Login {
     });
   }
   submit() {
+    if (this.busy()) return;
     const v = this.form.getRawValue();
     if (this.form.invalid) {
       this.error.set('Enter your badge ID and password.');

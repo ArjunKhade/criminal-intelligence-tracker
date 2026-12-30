@@ -1,11 +1,8 @@
 export const roles = [
   'super_admin',
-  'dgp_igp',
   'sp_cp_dcp',
-  'dsp_acp',
   'sho_pi',
   'io_si',
-  'cyber_analyst',
   'constable_field',
   'auditor_viewer',
 ] as const;

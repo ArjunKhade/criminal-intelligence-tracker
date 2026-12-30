@@ -14,7 +14,7 @@ import { Dialogs, area, check, field, pick } from './dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './records.html',
   styles:
-    '.item{display:grid;gap:7px}.hash{font:11px monospace;word-break:break-all;color:var(--muted)}.event{border-left:2px solid var(--blue);padding-left:12px}.entry{margin:12px 0;gap:9px}',
+    '.item{display:grid;gap:7px}.hash{font-size:11px;font-variant-numeric:tabular-nums;word-break:break-all;color:var(--muted)}.event{border-left:2px solid var(--blue);padding-left:12px}.entry{margin:12px 0;gap:9px}',
 })
 export class Records {
   subject = input.required<Criminal>();
@@ -73,11 +73,9 @@ export class Records {
           tags: [
             review
               ? 'Review'
-              : this.s.analyst()
-                ? 'Intel annex'
-                : this.s.field()
-                  ? 'Field note'
-                  : 'Entry',
+              : this.s.field()
+                ? 'Field note'
+                : 'Entry',
           ],
         }),
       c,

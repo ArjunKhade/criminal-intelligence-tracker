@@ -17,7 +17,8 @@ import { append, verified } from './audit';
 import { breach } from './geo.utils';
 export const uid = () => crypto.randomUUID() as string;
 export const now = () => new Date().toISOString();
-const key = 'netra.demo.v2';
+// Version the dataset and session together because the new role order reassigns officer IDs.
+const key = 'netra.demo.v4';
 function load(): Database {
   return JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
 }
@@ -31,10 +32,10 @@ export class Store {
   user = computed(() => this.db().officers.find((o) => o.id === this.session()?.userId)!);
   valid = computed(() => this.user()?.active && this.user()?.revision === this.session()?.revision);
   filter = signal('');
+  feedPaused = signal(false);
   unlocked = signal<string[]>([]);
   field = computed(() => this.user()?.role === 'constable_field');
   io = computed(() => this.user()?.role === 'io_si');
-  analyst = computed(() => this.user()?.role === 'cyber_analyst');
   base = computed(
     () =>
       this.db().subjects.filter(
@@ -127,13 +128,17 @@ export class Store {
       else if (age >= 540000 && !this.warned) {
         this.warned = true;
         this.snack
-          .open('Session ends in one minute', 'Stay Active', { duration: 60000 })
+          .open('Session ends in one minute', 'Stay Active', {
+            duration: 60000,
+            verticalPosition: 'top',
+          })
           .onAction()
           .subscribe(() => this.touch());
       }
     });
     let i = 0;
     interval(22000).subscribe(() => {
+      if (this.feedPaused() || !this.valid()) return;
       const list = this.subjects();
       if (!list.length) return;
       const c = list[i++ % list.length];
@@ -155,7 +160,7 @@ export class Store {
     sessionStorage.setItem('activity', String(this.last));
   }
   notify(message: string) {
-    this.snack.open(message, 'OK', { duration: 3300 });
+    this.snack.open(message, 'OK', { duration: 3300, verticalPosition: 'top' });
   }
   authenticate(pis: string, password: string) {
     return of(
@@ -182,6 +187,7 @@ export class Store {
   logout(reason = 'Signed out') {
     if (this.user()) this.log('LOGOUT', reason);
     this.filter.set('');
+    this.feedPaused.set(false);
     this.unlocked.set([]);
     this.session.set(null);
     sessionStorage.removeItem(key);
@@ -280,9 +286,10 @@ export class Store {
       read: false,
     });
   }
-  read(id?: string, dispatch = false) {
+  read(id?: string, dispatch = false, selection?: string[]) {
+    // An omitted selection includes all matching alerts. An empty filtered view acknowledges none.
     const list = this.alerts()
-      .filter((a) => !id || a.id === id)
+      .filter((a) => (!id || a.id === id) && (!selection || selection.includes(a.id)))
       .map((a) => a.id);
     this.commit((d) => {
       for (const a of d.alerts)
@@ -320,7 +327,7 @@ export class Store {
       this.request('CROSS_STATE_ACCESS', c, reason);
       return false;
     }
-    if (!['super_admin', 'dgp_igp'].includes(this.user().role) || !visible(this.user(), c)) {
+    if (!['super_admin', 'sp_cp_dcp'].includes(this.user().role) || !visible(this.user(), c)) {
       this.request('CROSS_STATE_ACCESS', c, reason);
       return false;
     }
@@ -349,13 +356,13 @@ export class Store {
     };
     if (!reason.trim()) throw Error('Justification required');
     const approverRole =
-      type === 'ISSUE_LOC'
-        ? 'dgp_igp'
-        : type === 'DELETE_EVIDENCE' || type === 'CROSS_STATE_ACCESS' || type === 'CLOSE_DOSSIER'
-          ? 'sp_cp_dcp'
-          : type === 'GEOFENCE_CHANGE'
-            ? 'dsp_acp'
-            : 'sho_pi';
+      type === 'ISSUE_LOC' ||
+      type === 'DELETE_EVIDENCE' ||
+      type === 'CROSS_STATE_ACCESS' ||
+      type === 'CLOSE_DOSSIER' ||
+      type === 'GEOFENCE_CHANGE'
+        ? 'sp_cp_dcp'
+        : 'sho_pi';
     this.save(
       rights[type],
       type === 'DELETE_EVIDENCE' ? 'EVIDENCE_DELETE_REQ' : 'REQUEST',

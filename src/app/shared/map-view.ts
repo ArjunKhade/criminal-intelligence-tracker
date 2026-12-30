@@ -12,11 +12,14 @@ import {
   signal,
   effect,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { Criminal, Point, SightingPoint, Geofence } from '../core/models';
 import { estimate, intersections } from '../core/geo.utils';
 import { ThemeService } from './ui';
+
 const L = (window as unknown as { L: typeof import('leaflet') }).L;
-const bases: Record<string, [string, string]> = {
+
+const bases: Record<string, [string, string, string?]> = {
   Street: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap contributors'],
   Dark: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap contributors'],
   Satellite: [
@@ -28,6 +31,7 @@ const bases: Record<string, [string, string]> = {
     '© OpenStreetMap contributors • OpenTopoMap CC-BY-SA',
   ],
 };
+
 export const colors = ['#1566ed', '#d53392', '#069683', '#ff7d00', '#734ace'];
 export const overlays = [
   'Route',
@@ -40,6 +44,7 @@ export const overlays = [
   'Estimate',
   'Intersections',
 ];
+
 @Component({
   selector: 'map-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +63,7 @@ export class MapView {
   radius = input(15);
   hours = input(8);
   theme = inject(ThemeService);
+  router = inject(Router);
   el = inject(ElementRef<HTMLElement>);
   ready = signal(false);
   map!: L.Map;
@@ -65,21 +71,29 @@ export class MapView {
   tile?: L.TileLayer;
   observer?: ResizeObserver;
   beacon?: L.CircleMarker;
+  trail?: L.Polyline;
   markers = new Map<string, L.Marker>();
   bounds = L.latLngBounds([]);
+
   constructor() {
     effect(() => {
       if (!this.ready()) return;
       const name = this.base() || (this.theme.dark() ? 'Dark' : 'Street');
       this.el.nativeElement.classList.toggle('night-map', name === 'Dark');
-      const [url, attribution] = bases[name];
+      const [url, attribution, subdomains] = bases[name];
       this.tile?.remove();
-      this.tile = L.tileLayer(url, { attribution, maxZoom: 18, maxNativeZoom: 17 }).addTo(this.map);
+      this.tile = L.tileLayer(url, {
+        attribution,
+        maxZoom: 18,
+        maxNativeZoom: 17,
+        ...(subdomains ? { subdomains } : {}),
+      }).addTo(this.map);
     });
     effect(() => {
       if (this.ready()) this.render();
     });
   }
+
   ngAfterViewInit() {
     this.map = L.map(this.el.nativeElement, { scrollWheelZoom: false, maxZoom: 18 }).setView(
       [22, 80],
@@ -115,6 +129,52 @@ export class MapView {
     }
     this.ready.set(true);
   }
+
+  private popup(c: Criminal, p: SightingPoint): HTMLElement {
+    // Leaflet owns this DOM outside Angular's templates. Keep record values in textContent.
+    const wrap = document.createElement('div');
+    wrap.className = 'nt-popup';
+    const head = document.createElement('div');
+    head.className = 'nt-popup-head';
+    const title = document.createElement('strong');
+    title.textContent = `${c.alias} · ${p.city}`;
+    const chip = document.createElement('span');
+    chip.className = `pill ${c.threatLevel}`;
+    chip.textContent = c.threatLevel;
+    head.append(title, chip);
+
+    const meta = document.createElement('div');
+    meta.className = 'nt-popup-meta';
+    const ist = new Date(p.timestamp).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const addLine = (text: string) => {
+      const div = document.createElement('div');
+      div.textContent = text;
+      meta.append(div);
+    };
+    addLine(`${p.district}, ${p.state} • ${ist} IST`);
+    addLine(`Source: ${p.source} • Confidence: ${p.confidence}%`);
+    if (p.vehiclePlate) addLine(`Vehicle: ${p.vehiclePlate}`);
+    if (p.legalRefNumber) addLine(`Auth Ref: ${p.legalRefNumber}`);
+    const act = document.createElement('div');
+    act.className = 'nt-popup-act';
+    act.textContent = p.activity;
+
+    const a = document.createElement('a');
+    a.href = '/criminals/' + encodeURIComponent(c.id);
+    a.className = 'nt-popup-link';
+    a.textContent = 'Open Full Dossier ↗';
+    a.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      this.router.navigate(['/criminals', c.id]);
+    });
+    wrap.append(head, meta, act, a);
+    return wrap;
+  }
+
   render() {
     const on = (s: string) => this.layers().includes(s);
     this.group.clearLayers();
@@ -143,11 +203,8 @@ export class MapView {
             '</div>',
           iconSize: [24, 24],
         });
-        const a = document.createElement('a');
-        a.href = '/criminals/' + encodeURIComponent(c.id);
-        a.innerText = c.alias + ' · ' + p.city + ' ↗';
         const marker = L.marker(p, { icon, title: c.alias + ' · ' + p.city })
-          .bindPopup(a)
+          .bindPopup(() => this.popup(c, p), { minWidth: 220, maxWidth: 280 })
           .addTo(cluster ?? this.group);
         this.markers.set(p.id, marker);
       });
@@ -169,7 +226,7 @@ export class MapView {
             },
           ],
         }).addTo(this.group);
-      if (on('Ant path'))
+      if (on('Ant path') && this.theme.motion())
         (
           window as unknown as {
             'leaflet-ant-path': { antPath: (p: Point[], o: object) => L.Layer };
@@ -186,7 +243,7 @@ export class MapView {
         this.bounds.extend(end);
       }
     });
-    if (on('Heatmap'))
+    if (on('Heatmap') && this.list().some((c) => c.history.length))
       L.heatLayer(
         this.list().flatMap((c) =>
           c.history.map((p) => [p.lat, p.lng, 1] as [number, number, number]),
@@ -196,7 +253,7 @@ export class MapView {
     if (on('Intersections'))
       for (const x of intersections(this.list(), this.radius(), this.hours())) {
         const label = document.createElement('span');
-        label.textContent = x.a.alias + ' × ' + x.b.alias;
+        label.textContent = `${x.a.alias} × ${x.b.alias} (${x.distance.toFixed(1)} km · ${x.delta.toFixed(1)} h)`;
         L.circleMarker(x.p, { radius: 15, color: '#ed9600', weight: 4, fillOpacity: 0.3 })
           .bindTooltip(label)
           .addTo(this.group);
@@ -220,20 +277,26 @@ export class MapView {
       }
     this.fit();
   }
+
   fit() {
     if (this.bounds.isValid())
       this.map.fitBounds(this.bounds, { padding: [32, 32], maxZoom: 12, animate: false });
   }
+
   focus(p: SightingPoint) {
-    this.map.setView(p, 12);
+    this.map.setView(p, 12, { animate: this.theme.motion() });
     this.markers.get(p.id)?.openPopup();
   }
+
   highlight(p: SightingPoint, on: boolean) {
     this.markers.get(p.id)?.getElement()?.firstElementChild?.classList.toggle('hot', on);
   }
-  move(p?: Point) {
+
+  move(p?: Point, previous: Point[] = [], follow = false) {
     if (!p) {
       this.beacon?.remove();
+      this.trail?.remove();
+      this.trail = undefined;
       this.beacon = undefined;
       return;
     }
@@ -245,8 +308,14 @@ export class MapView {
         color: '#081b37',
         pane: 'tooltipPane',
       }).addTo(this.map);
-    this.beacon.setLatLng(p);
+    else this.beacon.setLatLng(p);
+    const path = [...previous, p];
+    if (!this.trail)
+      this.trail = L.polyline(path, { color: '#08e6ff', weight: 4 }).addTo(this.map);
+    else this.trail.setLatLngs(path);
+    if (follow) this.map.panTo(p, { animate: false });
   }
+
   ngOnDestroy() {
     this.observer?.disconnect();
     this.map?.remove();

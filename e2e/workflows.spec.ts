@@ -147,7 +147,7 @@ test('data export formats and role-filtered links', async ({ page: p }) => {
     const wait = p.waitForEvent('download');
     await p.getByRole('menuitem', { name: format }).click();
     const text = await readFile(await (await wait).path(), 'utf8');
-    if (format === 'CSV') expect(text).toContain('SYN-103');
+    if (format === 'CSV') expect(text).toContain('SYN-102');
     else expect(JSON.parse(text).features).toHaveLength(7);
   }
   await logout(p);
@@ -215,8 +215,65 @@ test('drawing, overlays, analytics and governance routes', async ({ page: p }) =
   await p.goto('/analytics');
   await expect(p.locator('canvas').first()).toBeVisible();
   await p.goto('/cases');
-  await expect(p.locator('article')).toHaveCount(6);
+  await expect(p.locator('article')).toHaveCount(8);
+  await p.goto('/alerts');
+  await expect(p.getByRole('heading', { level: 1, name: /Alerts center/ })).toBeVisible();
   await p.goto('/admin/users');
-  await expect(p.locator('article')).toHaveCount(9);
+  await expect(p.locator('article')).toHaveCount(6);
   expect(errors).toEqual([]);
+});
+
+test('dashboard scope, saved subjects, filters and command search', async ({ page: p }) => {
+  await login(p);
+  await p.getByRole('button', { name: 'Save BLUE KITE' }).click();
+  await p.getByRole('button', { name: 'Saved (1)' }).click();
+  await expect(p.locator('.subject')).toHaveCount(1);
+  await p.getByText('7D', { exact: true }).click();
+  await p.getByRole('button', { name: 'Heatmap' }).click();
+  await expect(p.locator('.leaflet-heatmap-layer')).toHaveCount(1);
+  await p.getByRole('button', { name: 'Routes', exact: true }).click();
+  await expect(p.locator('map-view .pin')).toHaveCount(4);
+  await p.getByRole('button', { name: 'View Sightings · 7 days' }).click();
+  await expect(p.getByRole('dialog').locator('article')).toHaveCount(4);
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', { name: 'Critical', exact: true }).click();
+  await expect(p.locator('alert-list article')).toHaveCount(1);
+  await p.getByTitle('Pause simulated alerts').click();
+  await expect(p.getByText('Demo feed paused', { exact: false })).toBeVisible();
+  await p.keyboard.press('Control+k');
+  const search = p.getByRole('combobox', { name: 'Search workspace' });
+  await search.fill('night owl');
+  await expect(p.getByText('No matching records in this posting')).toBeVisible();
+  await search.fill('blue kite');
+  await search.press('Enter');
+  await expect(p).toHaveURL(/criminals\/HS-SYN-0001/);
+  await expect(p.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  await logout(p);
+  await login(p, 'Auditor');
+  await expect(p.getByRole('button', { name: 'Saved (0)' })).toBeVisible();
+  await logout(p);
+  await login(p);
+  await expect(p.getByRole('button', { name: 'Saved (1)' })).toBeVisible();
+});
+test('animation preference and replay controls on a phone', async ({ page: p }) => {
+  await p.setViewportSize({ width: 375, height: 700 });
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  await p.goto('/login');
+  await p.getByRole('button', { name: 'Pause animations' }).click();
+  await expect(p.locator('html')).toHaveClass(/still/);
+  await login(p);
+  await expect(p.locator('html')).toHaveClass(/still/);
+  await p.getByRole('link', { name: 'Open routes' }).click();
+  await expect(p.locator('.reading')).toContainText('1 / 6');
+  await p.getByTitle('Next sighting').click();
+  await expect(p.locator('.reading')).toContainText('2 / 6');
+  await p.getByTitle('Follow replay').click();
+  await expect(p.getByTitle('Follow replay')).toHaveAttribute('aria-pressed', 'true');
+  await p.getByTitle('Previous sighting').click();
+  await expect(p.locator('.reading')).toContainText('1 / 6');
+  await p.getByTitle('Stop', { exact: true }).click();
+  await expect(p.getByTitle('Follow replay')).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await p.locator('mat-sidenav-content').evaluate((el) => el.scrollWidth),
+  ).toBeLessThanOrEqual(375);
 });

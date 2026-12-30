@@ -13,13 +13,13 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { colors, MapView, overlays } from '../shared/map-view';
 import { Icon, Ist, ThemeService } from '../shared/ui';
 import { Records } from '../shared/records';
 import { Store } from '../core/store';
 import { ExportService } from '../core/export';
-import { dwell, stats, intersections } from '../core/geo.utils';
+import { dwell, stats, intersections, km as distance } from '../core/geo.utils';
 import { Criminal } from '../core/models';
 import { Dialogs, multi, num } from '../shared/dialog';
 import { subjectsOptions } from '../core/subjects';
@@ -82,6 +82,23 @@ class Meetings {
     }
     .side select {
       font-weight: 650;
+    }
+    .profile-head {
+      flex-wrap: nowrap;
+      gap: 9px;
+    }
+    .profile-meta {
+      min-width: 0;
+    }
+    .profile-meta a,
+    .profile-meta small {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .profile-chips {
+      gap: 6px;
     }
     .main {
       padding: 12px;
@@ -162,11 +179,47 @@ class Meetings {
       width: auto;
       padding: 5px;
     }
+    .timeline button.current {
+      background: var(--tint);
+      box-shadow: inset 3px 0 var(--blue);
+    }
+    .reading {
+      padding: 10px 12px;
+      background: var(--app);
+      border-radius: 9px;
+      font-size: 12px;
+      gap: 4px;
+    }
+    .reading small {
+      display: block;
+    }
+    .reading .mono {
+      color: var(--blue);
+      font-size: 12px;
+    }
     .play {
       gap: 3px;
     }
     .play mat-slider {
       flex: 1;
+    }
+    @media (max-width: 540px) {
+      .play {
+        justify-content: space-between;
+        gap: 2px;
+      }
+      .play mat-slider {
+        order: -1;
+        flex: 1 0 calc(100% - 48px);
+        margin: 0 24px;
+      }
+      .play button {
+        width: 40px;
+        height: 40px;
+      }
+      .play select {
+        max-width: 68px;
+      }
     }
     .mobile {
       display: none;
@@ -224,7 +277,11 @@ export class TacticalMap {
   days = signal(0);
   km = signal(15);
   hours = signal(8);
-  form = inject(FormBuilder).nonNullable.group({ from: '', to: '' });
+  private since = inject(ActivatedRoute).snapshot.queryParamMap.get('since') ?? '';
+  form = inject(FormBuilder).nonNullable.group({
+    from: /^\d{4}-\d{2}-\d{2}$/.test(this.since) ? this.since : '',
+    to: '',
+  });
   dates = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   selected = computed(() => {
     const ids = this.targetIds()?.split(',') ?? [];
@@ -250,10 +307,33 @@ export class TacticalMap {
   route = computed(() => this.active()?.history.slice().reverse() ?? []);
   matches = computed(() => intersections(this.visible(), this.km(), this.hours()));
   dwell = dwell;
+  // Replay gives each segment equal time. A progress of 2.5 is halfway from index 2 to 3.
   progress = signal(0);
   playing = signal(false);
   speed = signal(1);
   frame = 0;
+  following = signal(false);
+  index = computed(() => Math.floor(this.progress()));
+  travelled = computed(() => {
+    const route = this.route(),
+      n = this.index();
+    const finished = route
+      .slice(0, n + 1)
+      .reduce((total, p, i) => (i ? total + distance(p, route[i - 1]) : 0), 0);
+    return Math.round(
+      finished + (route[n + 1] ? distance(route[n], route[n + 1]) * (this.progress() % 1) : 0),
+    );
+  });
+  jump(index: number, zoom = false) {
+    this.pause();
+    this.seek(index);
+    if (zoom) this.map()?.focus(this.route()[index]);
+  }
+  follow() {
+    this.following.update((x) => !x);
+    if (this.following()) this.seek(this.progress());
+    else this.map()?.fit();
+  }
   point = computed(() => this.route()[Math.floor(this.progress())] ?? this.route()[0]);
   constructor() {
     effect(() => {
@@ -331,7 +411,8 @@ export class TacticalMap {
       k = x % 1;
     if (!a || !b) return;
     this.progress.set(x);
-    this.map()?.move({ lat: a.lat + k * (b.lat - a.lat), lng: a.lng + k * (b.lng - a.lng) });
+    const p = { lat: a.lat + k * (b.lat - a.lat), lng: a.lng + k * (b.lng - a.lng) };
+    this.map()?.move(p, h.slice(0, Math.floor(x) + 1), this.following());
   }
   play() {
     if (this.playing()) {
@@ -359,6 +440,7 @@ export class TacticalMap {
   stop() {
     this.pause();
     this.progress.set(0);
+    this.following.set(false);
     this.map()?.move();
   }
   shortcut(e: KeyboardEvent) {

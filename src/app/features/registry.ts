@@ -7,7 +7,7 @@ import {
   viewChild,
   ElementRef,
 } from '@angular/core';
-import { RouterLink, ActivatedRoute } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSortModule, Sort } from '@angular/material/sort';
@@ -17,10 +17,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { SelectionModel } from '@angular/cdk/collections';
-import { Icon, TimeAgo } from '../shared/ui';
+import { Icon, ThemeService, TimeAgo } from '../shared/ui';
 import { Store } from '../core/store';
+import { Saved } from '../core/saved';
 import { Subjects } from '../core/subjects';
+import { csv } from '../core/export';
 import { Criminal, categories, statuses, warrants, threats } from '../core/models';
+
 @Component({
   imports: [
     MatTableModule,
@@ -38,36 +41,109 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
   templateUrl: './registry.html',
   styles: `
     .search {
-      max-width: 390px;
+      max-width: 440px;
       position: relative;
     }
     .search input {
-      padding-left: 36px;
+      padding-left: 38px;
+      border-color: var(--field);
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .search input::placeholder {
+      color: var(--ink);
+      opacity: 0.72;
     }
     .search i {
       position: absolute;
       left: 11px;
       top: 11px;
-      color: var(--muted);
+      color: var(--ink);
     }
     .filters {
-      gap: 10px;
+      gap: 11px;
     }
-    .filters label {
+    .chip-row {
       display: flex;
       align-items: center;
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
     }
-    .filters select {
-      font-weight: 550;
-      width: auto;
-      max-width: 185px;
-      padding: 6px 8px;
-      min-height: 32px;
-      border-radius: 20px;
+    .chip-row + .chip-row {
+      border-top: none;
+      padding-top: 0;
+    }
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip-group + .chip-group {
+      padding-left: 0;
+      border-left: none;
+    }
+    .group-lbl {
       font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-right: 4px;
+    }
+    .fchip {
+      min-height: 29px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--app);
+      color: var(--muted);
+    }
+    .fchip:hover,
+    .fchip.on {
+      border-color: var(--blue);
+      background: var(--tint);
+      color: var(--blue);
+    }
+    .fchip.t-critical.on {
+      border-color: var(--red);
+      color: var(--red);
+      background: color-mix(in srgb, var(--red) 12%, transparent);
+    }
+    .fchip.t-high.on {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: color-mix(in srgb, var(--amber) 12%, transparent);
+    }
+    .fchip.t-low.on {
+      border-color: var(--green);
+      color: var(--green);
+      background: color-mix(in srgb, var(--green) 12%, transparent);
+    }
+    .right-filters {
+      gap: 10px;
+    }
+    .inline-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .inline-select select {
+      min-height: 29px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      width: auto;
+      max-width: 170px;
     }
     .column {
       padding: 10px 20px;
@@ -79,20 +155,34 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
     }
     .records table,
     .records td {
-      font-size: 12px;
+      font-size: 13.5px;
     }
     .records td,
     .records th {
       color: var(--ink);
-      padding: 12px 9px;
+      padding: 13px 10px;
       border-color: var(--line);
     }
     .records th {
-      background: var(--app);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
       text-transform: capitalize;
     }
-    .records tr:hover {
+    .click-row {
+      cursor: pointer;
+    }
+    .records tr.click-row:hover {
       background: var(--app);
+    }
+    .cat-pill {
+      background: var(--app);
+      color: var(--ink);
+    }
+    .muted-pill {
+      background: var(--app);
+      color: var(--muted);
     }
     .identity {
       flex-wrap: nowrap;
@@ -108,15 +198,27 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
       overflow: hidden;
     }
     .who a {
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .who small {
+      font-size: 12.5px;
+      color: var(--muted);
     }
     .actions {
       gap: 0;
       flex-wrap: nowrap;
+      align-items: center;
     }
     .actions .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      vertical-align: middle;
       width: 31px;
       height: 32px;
+      padding: 0;
       color: var(--muted);
     }
     .actions .icon:hover {
@@ -126,14 +228,35 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
       font-size: 16px;
     }
     @media (max-width: 768px) {
-      .filters label {
-        display: grid;
-        flex: 1;
-        min-width: 120px;
+      .filter-top {
+        align-items: stretch;
+        flex-direction: column;
       }
-      .filters select {
+      .search {
+        max-width: none;
+      }
+      .right-filters {
+        width: 100%;
+      }
+      .inline-select {
+        flex: 1;
+        display: grid;
+      }
+      .inline-select select {
         width: 100%;
         max-width: 100%;
+      }
+      .fchip {
+        padding: 3px 8px;
+        font-size: 10.5px;
+      }
+      .chip-group + .chip-group {
+        padding-left: 0;
+        border-left: none;
+      }
+      .card {
+        cursor: pointer;
+        padding: 12px;
       }
       .card header {
         display: flex;
@@ -165,9 +288,6 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
       .card .row {
         gap: 6px;
       }
-      .card {
-        padding: 12px;
-      }
     }
     @media (max-width: 380px) {
       .actions .icon {
@@ -182,9 +302,17 @@ import { Criminal, categories, statuses, warrants, threats } from '../core/model
 })
 export class Registry {
   s = inject(Store);
+  theme = inject(ThemeService);
+  saved = inject(Saved);
+  router = inject(Router);
+  onlySaved = signal(false);
   ops = inject(Subjects);
   q = inject(ActivatedRoute).snapshot.queryParams;
   mobile = toSignal(inject(BreakpointObserver).observe('(max-width:768px)'));
+  categoryList = categories;
+  threatList = threats;
+  statusList = statuses;
+  warrantList = warrants;
   columns = ['Subject', 'Category', 'Threat', 'Status', 'Warrant', 'FIRs', 'Last seen', 'Actions'];
   shown = signal<string[]>(JSON.parse(localStorage.getItem('cols') ?? 'null') ?? this.columns);
   form = inject(FormBuilder).nonNullable.group({
@@ -196,37 +324,49 @@ export class Registry {
     station: '',
   });
   filters = toSignal(this.form.valueChanges, { initialValue: this.form.value });
-  choices = computed(() => [
-    [
-      { key: 'category', values: categories },
-      { key: 'threat', values: threats },
-    ],
-    [
-      { key: 'status', values: statuses },
-      { key: 'warrant', values: ['Active warrants', ...warrants] },
-      {
-        key: 'station',
-        values: [...new Set(this.s.roster().map((x) => x.homeJurisdiction.policeStationCode))],
-      },
-    ],
-  ]);
+  stations = computed(() =>
+    [...new Set(this.s.roster().map((x) => x.homeJurisdiction.policeStationCode).filter(Boolean))] as string[],
+  );
+  hasFilters = computed(() => {
+    const f = this.filters();
+    return (
+      this.onlySaved() ||
+      !!(f.search || f.category || f.threat || f.status || f.warrant || f.station)
+    );
+  });
   sort = signal<Sort>({ active: '', direction: '' });
   page = signal(0);
   size = signal(10);
   selected = new SelectionModel<string>(true);
   search = viewChild.required<ElementRef<HTMLInputElement>>('search');
+
   filtered = computed(() => {
     const f = this.filters(),
-      o = this.sort();
+      o = this.sort(),
+      q = (f.search ?? '').toLowerCase();
     const list = this.s
       .roster()
       .filter(
         (c) =>
-          (!f.search ||
-            [c.alias, c.fullName, c.id, ...c.linkedFirNumbers]
+          (!this.onlySaved() || this.saved.has(c.id)) &&
+          (!q ||
+            [
+              c.alias,
+              c.id,
+              c.gangOrSyndicate,
+              ...(this.s.open(c)
+                ? [
+                    c.fullName,
+                    ...c.linkedFirNumbers,
+                    ...c.tags,
+                    ...c.identification.knownVehicles,
+                    c.history[0]?.city ?? '',
+                  ]
+                : []),
+            ]
               .join(' ')
               .toLowerCase()
-              .includes(f.search.toLowerCase())) &&
+              .includes(q)) &&
           (!f.threat || c.threatLevel === f.threat) &&
           (!f.category || c.category === f.category) &&
           (!f.status || c.status === f.status) &&
@@ -250,21 +390,80 @@ export class Registry {
       ? list.sort((a, b) => val(a).localeCompare(val(b)) * (o.direction === 'asc' ? 1 : -1))
       : list;
   });
+
   rows = computed(() =>
     this.filtered().slice(this.page() * this.size(), (this.page() + 1) * this.size()),
   );
+
+  toggleFilter(key: 'category' | 'threat' | 'status', value: string) {
+    const ctrl = this.form.controls[key];
+    ctrl.setValue(ctrl.value === value ? '' : value);
+    this.page.set(0);
+  }
+
+  openDossier(id: string) {
+    this.router.navigate(['/criminals', id]);
+  }
+
+  exportRoster() {
+    if (!this.s.can('export')) return;
+    const rows = this.filtered()
+      .filter((c) => this.s.open(c))
+      .map((c) => [
+        c.id,
+        c.alias,
+        c.fullName,
+        c.category,
+        c.threatLevel,
+        c.status,
+        c.warrantStatus,
+        c.gangOrSyndicate,
+        c.homeJurisdiction.policeStationCode ?? '',
+        c.linkedFirNumbers.join('; '),
+        c.history[0]?.city ?? '',
+        c.lastSeen,
+      ]);
+    this.s.log('EXPORT_CSV', `Roster export (${rows.length} rows)`);
+    const content = csv([
+      [
+        'ID',
+        'Alias',
+        'Full Name',
+        'Category',
+        'Threat',
+        'Status',
+        'Warrant',
+        'Syndicate',
+        'Station',
+        'FIRs',
+        'Last City',
+        'Last Seen',
+      ],
+      ...rows,
+    ]);
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'netratrack-roster.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
   toggle(col: string) {
     this.shown.update((v) =>
       this.columns.filter((x) => (x === col ? !v.includes(x) : v.includes(x))),
     );
     localStorage.setItem('cols', JSON.stringify(this.shown()));
   }
+
   select(id: string) {
     if (this.selected.selected.length >= 5 && !this.selected.isSelected(id))
       this.s.notify('Select up to five subjects');
     else this.selected.toggle(id);
   }
+
   clear() {
+    this.onlySaved.set(false);
     this.form.setValue({
       category: '',
       threat: '',
@@ -275,6 +474,7 @@ export class Registry {
     });
     this.page.set(0);
   }
+
   focus(e: Event) {
     if (
       (e.target as HTMLElement).matches('input,textarea,select') ||

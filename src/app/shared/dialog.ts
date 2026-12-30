@@ -126,11 +126,40 @@ interface Schema {
                 </select>
               }
               @case ('multi') {
-                <select multiple [formControlName]="f.key" size="4">
-                  @for (o of f.options; track $index) {
-                    <option [value]="value(o)">{{ label(o) }}</option>
-                  }
-                </select>
+                <div class="multi-box">
+                  <div class="multi-bar">
+                    <input
+                      type="search"
+                      placeholder="Filter options…"
+                      [attr.aria-label]="'Filter ' + f.label"
+                      (input)="setMultiQuery(f.key, $any($event.target).value)"
+                    />
+                    <span class="pill">{{ selectedCount(f.key) }} selected</span>
+                    @if (selectedCount(f.key)) {
+                      <button
+                        type="button"
+                        class="link clear-multi"
+                        (click)="clearMulti(f.key)"
+                      >
+                        Clear
+                      </button>
+                    }
+                  </div>
+                  <div class="multi-list" role="group" [attr.aria-label]="f.label">
+                    @for (o of filterOptions(f); track value(o)) {
+                      <label class="multi-opt">
+                        <input
+                          type="checkbox"
+                          [checked]="isMultiSelected(f.key, value(o))"
+                          (change)="toggleMulti(f.key, value(o))"
+                        />
+                        <span>{{ label(o) }}</span>
+                      </label>
+                    } @empty {
+                      <small class="multi-empty">No matching items</small>
+                    }
+                  </div>
+                </div>
               }
               @case ('area') {
                 <textarea rows="3" [formControlName]="f.key"></textarea>
@@ -203,9 +232,56 @@ interface Schema {
     label.row {
       align-self: center;
     }
-    select[multiple] {
-      min-height: 87px;
+    .multi-box {
+      border: 1px solid var(--field);
+      border-radius: 9px;
+      background: var(--app);
+      overflow: hidden;
+    }
+    .multi-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .multi-bar input {
+      border: 0;
+      min-height: 28px;
+      padding: 4px 6px;
+      font-size: 12px;
+      background: transparent;
+      flex: 1;
+    }
+    .clear-multi {
+      font-size: 11px;
+      min-height: 24px;
+      padding: 2px 6px;
+    }
+    .multi-list {
+      max-height: 148px;
+      overflow: auto;
+      display: grid;
       padding: 4px;
+      gap: 2px;
+    }
+    .multi-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .multi-opt:hover {
+      background: var(--tint);
+    }
+    .multi-empty {
+      padding: 8px;
+      text-align: center;
     }
     option {
       padding: 4px;
@@ -237,6 +313,8 @@ export class FormDialog {
   form = new FormRecord<FormControl<Value | null>>({});
   error = signal('');
   file?: File;
+  // Keep each search separate from its form value so hidden options stay selected.
+  private multiQueries = signal<Record<string, string>>({});
   constructor() {
     for (const f of this.d.fields) {
       if (!f.key) continue;
@@ -252,6 +330,33 @@ export class FormDialog {
   }
   label(o: Option) {
     return typeof o === 'string' ? o : o.label;
+  }
+  setMultiQuery(key: string, q: string) {
+    this.multiQueries.update((m) => ({ ...m, [key]: q.toLowerCase() }));
+  }
+  filterOptions(f: Field) {
+    const q = (this.multiQueries()[f.key] ?? '').trim();
+    const list = f.options ?? [];
+    return q ? list.filter((o) => this.label(o).toLowerCase().includes(q)) : list;
+  }
+  selectedCount(key: string) {
+    const val = this.form.controls[key]?.value;
+    return Array.isArray(val) ? val.length : 0;
+  }
+  isMultiSelected(key: string, id: string) {
+    const val = this.form.controls[key]?.value;
+    return Array.isArray(val) && val.includes(id);
+  }
+  toggleMulti(key: string, id: string) {
+    const ctrl = this.form.controls[key];
+    const current = Array.isArray(ctrl.value) ? [...ctrl.value] : [];
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    ctrl.setValue(next);
+    ctrl.markAsTouched();
+  }
+  clearMulti(key: string) {
+    this.form.controls[key].setValue([]);
+    this.form.controls[key].markAsTouched();
   }
   show(f: Field) {
     return !f.when || this.form.controls[f.when[0]].value === f.when[1];

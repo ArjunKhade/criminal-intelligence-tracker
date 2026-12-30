@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '../core/store';
 import { ApprovalRequest, OfficerUser, CaseFir, roles, caseStatuses } from '../core/models';
 import { mayCheck, APP_CONSTANTS } from '../core/policy';
@@ -57,7 +57,13 @@ export class Governance {
   s = inject(Store);
   dialogs = inject(Dialogs);
   exports = inject(ExportService);
-  route = inject(ActivatedRoute).snapshot;
+  private activeRoute = inject(ActivatedRoute);
+  route = this.activeRoute.snapshot;
+  constructor() {
+    this.activeRoute.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (this.page === 'cases') this.form.reset({ search: params.get('fir') ?? '' });
+    });
+  }
   page = this.route.data['action'] as string;
   canCheck = mayCheck;
   caseStatuses = caseStatuses;
@@ -73,6 +79,10 @@ export class Governance {
     action: '',
   });
   filter = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  auditActions = computed(() => [...new Set(this.s.audit().map((a) => a.action))].sort());
+  countStatus(st: string) {
+    return this.s.cases().filter((c) => c.status === st).length;
+  }
   cases = computed(() => {
     const f = this.filter();
     return this.s
