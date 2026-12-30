@@ -2,7 +2,7 @@
 
 **Criminal Intelligence and Movement Tracking System** · Angular 22 · English and हिन्दी
 
-[Launch the live demo](https://criminal-intelligence-tracker.vercel.app/login) · [Run locally](#run-locally) · [Explore the architecture](#application-layout) · [Run the tests](#verification)
+[Launch the live demo](https://criminal-intelligence-tracker.vercel.app/login) · [Features](#features) · [Demo roles](#demo-roles) · [Run locally](#run-locally) · [Architecture](#application-layout) · [Tests](#verification)
 
 NetraTrack lets trainees follow a fictional case from a recorded sighting to its map waypoint,
 inspect gaps in a timeline and practice independent approvals. Six demo roles show how a
@@ -27,6 +27,94 @@ This Angular 22 standalone application runs a local training exercise. All names
 
 [See all six role portraits](docs/screenshots/login.png) · [View the Hindi phone layout](docs/screenshots/mobile-hi.png)
 
+## Features
+
+A fresh [training dataset](src/app/core/seed.ts) contains **15 fictional subjects**, **90 sightings**, **8 First Information Reports (FIRs)**, **9 evidence records**, **6 geofences** and **3 pending requests**. The [officer you choose](#demo-roles) determines which records you can open and which actions you can take.
+
+[Workspace](#workspace) · [Subjects](#subjects) · [Sightings](#sightings) · [Maps and analytics](#maps-and-analytics) · [Alerts and geofences](#alerts-and-geofences) · [Casework](#casework) · [Oversight](#oversight) · [Exports](#exports)
+
+### Workspace
+
+- **Officer login** (`/login`) offers six role portraits, a posting preview, automatic demo credentials and optional two-step verification with an on-screen code. A warning appears after nine idle minutes. The session ends after ten.
+- **Dashboard** (`/dashboard`) shows the posting's subject, active warrant, critical threat and custody counts. The last card shows pending approvals or, for Beat Constables, bail violations. Select a card to open its related screen.
+- **Movement overview** switches between latest locations, routes and a heatmap. Choose all or saved subjects and select Today, 7D, 14D or 30D. Open the underlying records from daily sightings, top cities, category and threat charts. Date filters affect sightings, cities and the map. Category and threat charts use the selected roster. Header counts and the alert inbox cover the entire posting.
+- **Workspace search** finds permitted pages, aliases, names, IDs, last known cities and FIRs. Bookmarked subjects appear first. Use the search icon on mobile or press `Ctrl+K` / `Cmd+K`, navigate with the arrow keys and press `Enter` to open a result.
+- **Display preferences** include responsive phone and desktop layouts, light and dark themes, English and हिन्दी, and an IST clock. Theme and language persist across reloads. Interface animations stay active. Route replay and the simulated alert feed have separate controls.
+
+### Subjects
+
+- **Subject registry** (`/criminals`) supports search by name, alias, ID, tag, vehicle plate, gang, city or FIR. Filter by category, threat, status, warrant and station. Press `/` to search. The desktop table supports sorting, pagination and saved column choices. Phones show cards.
+- **Dossiers** (`/criminals/:id`) bring together identification marks, masked IDs, languages, vehicles, tags, legal sections, linked FIRs, warrants, the route and a sighting timeline. Register or edit a profile and add an initial sighting and case note. New profiles submitted by an investigating officer (IO) go to the approval queue.
+- **Status & warrant** lets eligible officers update a status or warrant with a reason, request closure, or propose issuing or revoking a Lookout Circular (LOC).
+- **Associates** can be registered subjects or external aliases. Record the relationship, notes and classification as suspected, probable or confirmed. Add a reciprocal link between records or remove a link.
+- **Saved subjects** are personal to the current demo officer in this browser. Bookmark a subject on the dashboard or in a dossier. The registry, dashboard and sighting review show only saved records the officer can still open.
+
+### Sightings
+
+- **Log next sighting** records a time, city, coordinates, activity, confidence, source and optional vehicle plate. The form offers [12 fictional source labels](src/app/core/models/sighting.model.ts). CDR, IPDR and bank entries require a training authorization reference. Beat Constables can submit field reports only.
+- **Sighting review** (`/sightings`) carries over the dashboard period and saved selection. Browse earlier periods, filter by source, then select an alias or a daily count in the grid. Calendar days use Indian Standard Time (IST).
+- **Gaps ≥ 48 h** compares adjacent reports for one subject, even when the earlier report falls outside the selected period or source. **Confidence < 80%** filters by the value entered on the report.
+- **Follow-up flags** are personal to each demo officer. Star an observation, filter by **Flagged**, then use **Show on map** or the previous sighting link to open the exact waypoint. Going back restores the review filters.
+
+### Maps and analytics
+
+- **Tactical map** (`/map`) lets you compare up to five routes. Beat Constables see one at a time. Show or hide individual routes, choose the active subject and filter by 24 hours, 7 days, 14 days, all dates or a custom range. Inspect distance, average speed, city count and elapsed days. The side panel shows the timeline and, where permitted, the case diary, network and evidence.
+- **Map layers** include street, dark, satellite and terrain basemaps. Overlay numbered waypoints, routes, direction arrows, animated paths, clusters, a heatmap, geofences, intersections or an estimate. Open a waypoint for its report details and dossier link.
+- **Route replay** supports stepping, scrubbing, stopping, following the marker and speeds of 1×, 2×, 5× and 10×. Fit the route or locate the latest report. Press `Space` to play or pause, `F` for full screen and `Esc` to exit.
+- Use **Intersections** to find pairs of reports within a configurable distance and time window, initially 15 km and 8 hours. **Dwell** marks consecutive reports less than 2 km apart and more than 2 hours apart.
+- **Intelligence** (`/analytics`) shows a draggable associate graph, threat levels by category, sightings by hour in IST, station workload and nearby report pairs with links to the map.
+
+> **Reading the map**
+>
+> Replay interpolates between observations and gives each segment equal time. The four-hour estimate and its 40 km circle are illustrative. Gaps, dwell flags and nearby reports cannot establish a person's whereabouts between reports or prove a meeting.
+
+### Alerts and geofences
+
+- **Alerts center** (`/alerts`) collects simulated sightings, number-plate matches, associate contacts, zone breaches, bail violations and access alerts. Search by subject, message or station. Filter by type, severity, read state or dispatch status.
+- **Alert actions** let you open the map or dossier, acknowledge individual alerts or mark all displayed alerts as read. Officers with sighting permissions can simulate a police control room dispatch.
+- The **demo feed** generates an alert every 22 seconds while signed in with visible records. Pausing the feed leaves alerts from manually logged sightings enabled.
+- The **Geofences** page (`/geofences`) supports drawing circles and polygons or entering coordinates. Choose a zone type, colour, risk note and subject assignments. View matching sighting counts, edit, arm, disarm or delete a zone, or request a toggle as SHO / PI. Bail restrictions require an assigned subject.
+
+### Casework
+
+- The **FIR & cases** page (`/cases`) supports registering and editing FIRs, linking subjects, assigning an investigating officer and recording legal sections, court and next hearing. Filter by FIR number, station, case status or hearing date.
+- The **case diary** keeps dated entries, confidential notes, field notes, FIR references and supervisor remarks. An amendment links back to the original entry.
+- **Evidence vault** records file metadata, seizure memo, locker, certificate status and a locally computed SHA-256 digest. Verify a file by selecting it again. Record custody transfers with the receiving badge, purpose and seal condition. The browser retains metadata and the digest only.
+
+### Oversight
+
+- The **Approvals** queue (`/approvals`) covers draft registrations, status overrides, dossier closure, LOC issuance or revocation, evidence deletion, temporary access and geofence changes. A different authorized officer must approve or reject each request with notes.
+- **Restricted access** requires a reason. Super Admin and SP / DCP can open sealed dossiers within their posting with a logged justification. Approved access requests grant one hour of read access.
+- **Audit log** (`/audit-log`) records sign-ins, dossier views, edits, decisions and exports. Search details, reasons or hashes and filter by officer, action, station, district and date range. The simulated checksum chain reports inconsistencies in local training entries.
+- The **Officers** page (`/admin/users`) lists postings and account status. Super Admin can edit another officer's rank, unit, role, jurisdiction, assignments and active status, record a transfer reason and revoke a session.
+
+### Exports
+
+| Where | Available output | Eligible demo roles |
+| --- | --- | --- |
+| Dossier or tactical map | Watermarked PDF with profile, travel summary and sightings | All except Beat Constable |
+| Dossier or tactical map | Sighting CSV or GeoJSON waypoints. GeoJSON includes a route line for two or more points. | Super Admin, SP / DCP, SHO / PI, IO / SI |
+| Dossier | Print view | Super Admin, SP / DCP, SHO / PI, IO / SI |
+| Subject registry and alerts center | Filtered roster or alerts CSV | Super Admin, SP / DCP, SHO / PI, IO / SI |
+| Audit log | Filtered audit CSV with reasons and chain values | Super Admin, SP / DCP, Auditor |
+
+Dossier and map exports also require access to the subject. Map exports use the selected date range. The dossier uses the full history. Exported values, original form entries, identifiers and map tiles retain their source language.
+
+## Demo roles
+
+Choose a role on the [login screen](https://criminal-intelligence-tracker.vercel.app/login) and select **Authenticate**. To compare two roles, log out from the profile menu and select another officer.
+
+| Badge | Role | Default scope | Actions to try |
+| --- | --- | --- | --- |
+| SYN-101 | Super Admin | National, with a district filter | Manage postings, revoke sessions, request evidence deletion and inspect the audit log |
+| SYN-102 | SP / DCP | Mumbai district | Review LOC and evidence decisions, manage geofences, open a sealed record with a reason |
+| SYN-103 | SHO / PI | Station MH-SYN-A and assignments | Review drafts and status requests, add diary remarks, request a zone change |
+| SYN-104 | IO / SI | Assigned dossiers | Submit a draft, log sightings, update a case diary, register evidence and request status changes |
+| SYN-105 | Beat Constable | Assigned local records, excluding sealed and closed dossiers | View one route, submit a field sighting, write a note and add draft images or videos |
+| SYN-106 | Auditor | Assigned dossiers and state-level audit records | Read the approval queue, review dossiers, export a PDF or audit CSV |
+
+See [role permissions](src/app/core/policy.ts) and [record access checks](src/app/core/store.ts) for the full rules. Each digit in a permission string refers to the zero-based [role order](src/app/core/models/user.model.ts).
+
 ## Run locally
 
 Use Node.js 24.15.0 and npm. Clone [the public repository](https://github.com/ArjunKhade/criminal-intelligence-tracker) and run these commands from the folder containing `package.json`. On macOS or Linux use `npm` in place of `npm.cmd`. No database, service keys or environment file are required.
@@ -36,45 +124,19 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Open [the local login screen](http://localhost:4200/login). Choose any of the 6 demo roles and select **Authenticate**. Role selection supplies the fictional sign-in values. If you enable two-step verification, use the training code shown on screen.
-
-|Badge|Role|Default scope|Key actions|
-|---|---|---|---|
-|SYN-101|Super Admin|National|Manage postings, request deletion, review audit, open sealed dossiers with reason|
-|SYN-102|SP / DCP|Mumbai|Register, update, log sightings, approve LOC & evidence decisions, district zones, reasoned sealed access|
-|SYN-103|SHO / PI|MH-SYN-A|Station profiles, drafts, status approvals and diary remarks|
-|SYN-104|IO / SI|Assigned and station|Draft registration, diary, evidence, CDR/IPDR sightings with auth ref, request status changes|
-|SYN-105|Beat Constable|Assigned beat|Active route, field sighting, note, media draft|
-|SYN-106|Auditor|Assigned records, state audit|Read dossiers and queue, PDF and audit CSV|
-
-The full role/action matrix is in [policy.ts](src/app/core/policy.ts). Permission digits refer to the zero-based role order in [user.model.ts](src/app/core/models/user.model.ts). The central product name, labels and banner are in APP_CONSTANTS. Use **हिन्दी** or **EN** on the login screen or in the toolbar to switch the interface language. The browser remembers the selection across reloads. Names, identifiers, original form values, file exports and map-provider tiles retain their source language.
+Open [the local login screen](http://localhost:4200/login). Choose a [demo role](#demo-roles) and select **Authenticate**. If you enable two-step verification, use the training code shown on screen.
 
 ## Try the exercise
 
-1. Use **SP / DCP** and select **Blue Kite** and **Iron Fox** in Subject registry. Compare them on the tactical map. Open **Intersections** to inspect the paired Pune observations. Four observations can describe one encounter. Neither proximity nor a projection establishes contact.
-2. Replay the route with Space. F expands the map. Use the layers menu to show density or the four-hour straight-line estimate. The ±40 km circle is illustrative. A dwell flag means nearby samples more than two hours apart, without proof of continuous presence.
+1. As **SP / DCP**, select **Blue Kite** and **Iron Fox** in the subject registry. Compare them on the tactical map. Open **Intersections** to inspect the paired Pune observations.
+2. Select a timeline entry to open its waypoint. Press `Space` to start replay and compare the **Heatmap** and **Estimate** layers with the recorded points.
 3. Log a sighting for Iron Fox near 17.38, 78.48. Inspect the simulated bail alert, the new timeline entry and audit log. Link the two records and check the reciprocal associate and analytics graph.
 4. Upload a small synthetic file. Web Crypto computes SHA-256 locally. Re-select the original file to verify. Each seeded exhibit represents a three-byte training file containing `abc` without a newline. File contents are never persisted.
-5. Switch roles with the profile menu. Try the pending status request as SHO or the LOC / evidence decisions as SP / DCP. Sealed access and cross-posting requests require justification. Super Admin can open Night Owl with a reason. The system records approvals and rejects self-approval.
-6. Use / in the registry to search. Escape dismisses dialogs. The inactivity warning appears after nine minutes and expires after ten.
+5. Log out from the profile menu and select another role. Try the pending status request as SHO or the LOC / evidence decisions as SP / DCP. Sealed access and cross-posting requests require justification. Super Admin can open Night Owl with a reason. The system records approvals and rejects self-approval.
 
-The demo stores changes in localStorage for the current browser origin. A session uses sessionStorage. Close other tabs and clear site data for the demo origin to reseed. Changing host or port creates a separate dataset. A browser with network access is needed for map tiles. The street and dark views use OpenStreetMap with a local night filter for dark mode. Satellite uses Esri and terrain uses OpenTopoMap. Tile providers can observe viewport requests. Use an approved private tile service in a controlled deployment. The login illustration is schematic and unsuitable for boundary reference.
+The demo stores changes under `netra.demo.v4` in `localStorage` for the current browser origin. A session uses `sessionStorage`. Close other tabs and clear site data for the demo origin to reseed. Changing host or port creates a separate dataset.
 
-## Interactive tools
-
-- Use **Ctrl+K** or **Cmd+K** to search pages, subject names, aliases, IDs, latest cities and FIR numbers. Arrow keys move through results, Enter opens a result and Escape closes search. On phones, tap the search icon.
-- Use the bookmark on a recent subject or **Save subject** in a dossier. Saved IDs persist per demo officer in this browser. Only records the officer can currently open appear in the saved list and global search.
-- Use **Alerts center** (`/alerts`) to filter all sighting hits, bail violations, ANPR matches, and dispatch logs by severity, type, or read state, acknowledge in bulk, simulate PCR dispatch, or export alerts CSV.
-- Switch the dashboard between all and saved subjects. The period selector uses Indian calendar days for sightings, maps and city totals. Category and threat charts describe the current roster selection. The top counts and live inbox keep the full posting in view.
-- Open **Review sightings** from the dashboard or **Sighting review** in the sidebar. The dashboard passes its saved-subject selection and date range to the review. Choose a source, then select an alias or a daily count to narrow the list. Use the arrows to page through earlier periods. Dates use IST.
-- **Gaps ≥ 48 h** compares each report with the preceding report for that subject, including one outside the selected period or from another source. A gap says nothing about where the person was. **Confidence < 80%** uses the confidence recorded on the report. Both cutoffs are demo filters.
-- Select a star to flag an observation for follow-up. **Flagged** shows entries in the current period and filters. Flags store only observation IDs for that demo officer in this browser. **Show on map** opens the exact waypoint in replay. The gap link opens the preceding waypoint. Going back restores your filters.
-- Switch the overview between latest locations, routes and density. Click a chart mark for the underlying records or use **View records**. For up to five visible routes, **Open routes** carries the date range into the tactical map.
-- Filter live alerts by read status, severity or dispatch. The pause button stops the current session’s simulated feed. Manually logged sightings still create alerts.
-- In tactical replay, step between observations, scrub the route or use **Follow replay**. Distance and marker position between samples are interpolated. Playback runs at equal time per segment and does not reproduce elapsed real time. Waypoint popups navigate cleanly inside the app without reloading.
-- In the **Subject registry** (`/criminals`), use interactive 2-row pill filter chips (`CATEGORY`, `THREAT`, `STATUS`) plus warrant/station selectors, search by alias, name, ID, FIR, vehicle plate or gang, and export visible rows as CSV. Multi-select dialogs use searchable checkbox lists optimized for both desktop and mobile touch.
-- In any **Dossier** (`/criminals/:id`), export watermarked **PDF**, **CSV**, or **GeoJSON**, or print cleanly via the export menu. The local training dataset (`netra.demo.v4`) seeds 15 synthetic subjects across India (including 6 in Mumbai district), 8 FIRs, 6 geofences, and 6 officer roles.
-- Interface animations stay enabled. Map replay starts on demand, and the simulated alert feed has its own pause control.
+A browser with network access is needed for map tiles. The street and dark views use OpenStreetMap with a local night filter for dark mode. Satellite uses Esri and terrain uses OpenTopoMap. Tile providers can observe viewport requests. Use an approved private tile service in a controlled deployment. The login illustration is schematic and unsuitable for boundary reference.
 
 ## Verification
 
