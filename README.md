@@ -1,19 +1,42 @@
-# Criminal Intelligence and Movement Tracking System (CIMTS)
+# NetraTrack
+
+**Criminal Intelligence and Movement Tracking System** · Angular 22 · English and हिन्दी
+
+[Launch the live demo](https://criminal-intelligence-tracker.vercel.app/login) · [Run locally](#run-locally) · [Explore the architecture](#application-layout) · [Run the tests](#verification)
+
+NetraTrack lets trainees follow a fictional case from a recorded sighting to its map waypoint,
+inspect gaps in a timeline and practice independent approvals. Six demo roles show how a
+posting or assignment changes the records and actions available to each officer.
+
+![NetraTrack command center showing synthetic locations, alerts and recent activity](docs/screenshots/dashboard.png)
 
 **RESTRICTED // LAW ENFORCEMENT SENSITIVE — DEMONSTRATION WITH SYNTHETIC DATA ONLY**
 
 This Angular 22 standalone application runs a local training exercise. All names, badges, incidents, references, case records and routes are synthetic. Never enter personal information, operational intelligence or actual evidence. There are no external police data feeds or real dispatches.
 
+## A two-minute walkthrough
+
+1. On the [live login page](https://criminal-intelligence-tracker.vercel.app/login), select **SP / DCP** and choose **Authenticate**. The role fills in the demo details.
+2. Select **Review sightings**. Choose **Gaps ≥ 48 h** and pick a highlighted daily count for **BLUE KITE**. If the period is empty, select **30D** or move to an earlier period.
+3. Star a report, open **Show on map** and compare the popup with the numbered timeline. Go back to see the same filters and open **Flagged**.
+4. Log out from the profile menu and repeat as **Beat Constable**. The available records and personal flags change with the officer.
+
+| Daily counts and report filters | Selected waypoint and replay |
+| --- | --- |
+| [![Review of sightings by date and subject](docs/screenshots/sightings.png)](docs/screenshots/sightings.png) | [![Dark tactical map showing the selected report](docs/screenshots/route.png)](docs/screenshots/route.png) |
+
+[See all six role portraits](docs/screenshots/login.png) · [View the Hindi phone layout](docs/screenshots/mobile-hi.png)
+
 ## Run locally
 
-Tested with Node.js 24.15 and npm 12. From the project root in PowerShell, run the following commands. The install step is only necessary on a fresh checkout or after dependencies change.
+Use Node.js 24.15.0 and npm. Clone [the public repository](https://github.com/ArjunKhade/criminal-intelligence-tracker) and run these commands from the folder containing `package.json`. On macOS or Linux use `npm` in place of `npm.cmd`. No database, service keys or environment file are required.
 
 ```powershell
 npm.cmd ci
 npm.cmd start
 ```
 
-Open [the local login screen](http://localhost:4200/login). Choose any of the 6 demo roles and select **Authenticate**. All use the training password `Demo@2026`. Enabling two-step verification adds the simulated code `123456`.
+Open [the local login screen](http://localhost:4200/login). Choose any of the 6 demo roles and select **Authenticate**. Role selection supplies the fictional sign-in values. If you enable two-step verification, use the training code shown on screen.
 
 |Badge|Role|Default scope|Key actions|
 |---|---|---|---|
@@ -63,23 +86,29 @@ npm.cmd run e2e
 
 The production SPA is emitted in `dist/criminal-intelligence-and-movement-tracking-system/browser`. The Playwright suite serves this build on loopback port 4319 and uses installed Chrome by default. Set `$env:PW_BROWSER='msedge'` to use Edge. It captures desktop 1366×900 and mobile 375×700 views in light and dark themes under `test-results`. Build before running the browser tests. jsPDF is dynamically loaded for text and AutoTable exports. Its optional HTML/SVG converters are excluded from bundling. Revisit those external dependencies before using jsPDF HTML or SVG rendering.
 
+The [verification workflow](.github/workflows/verify.yml) defines the same build and tests for pull requests, pushes to `main` and manual runs. It installs Playwright Chromium and keeps browser failure screenshots for five days. To use that browser locally, run `npx playwright install chromium`, set `PW_BROWSER=chromium` and run the browser suite. In PowerShell use `$env:PW_BROWSER='chromium'`.
+
 ## Application layout
 
 ```mermaid
 flowchart TD
-  Routes[Guarded lazy routes] --> Pages[Features and shell]
-  Pages --> Forms[Reactive dialogs and record panels]
-  Pages --> Maps[Leaflet and ECharts views]
-  Forms --> Services[Subject operations and exports]
-  Pages --> Services
-  Services --> Store[Signal store]
+  Browser[Browser] --> Routes[Angular routes and guards]
+  Routes --> Pages[Dashboard, sightings, registry and cases]
+  Pages --> Maps[Leaflet maps and ECharts views]
+  Pages --> Forms[Reactive forms and dialogs]
+  Forms --> Ops[Subject operations and approvals]
+  Pages --> Store[Signal store]
+  Ops --> Store
   Maps --> Store
-  Store --> Policy[Role and posting policy]
-  Store --> Seed[Synthetic fixtures and browser persistence]
-  Store --> Audit[Chained exercise audit]
+  Maps -. Base map tiles .-> Tiles[External tile providers]
+  Store --> Policy[Role, posting and assignment checks]
+  Store --> Seed[Synthetic fixtures]
+  Store --> Audit[Exercise audit log]
+  Store --> Local[Local storage for records]
+  Store --> Session[Session storage for sign-in]
 ```
 
-[Plan and layout](PLAN.md) · [Domain contracts](src/app/core/models) · [API design](docs/openapi.yaml) · [Integration interfaces](src/app/core/integration.ts)
+[Project instructions](AGENTS.md) · [Original brief](INDIAN_POLICE_CRIMINAL_TRACKING_PROMPT.md) · [Plan and layout](PLAN.md) · [Domain contracts](src/app/core/models) · [API design](docs/openapi.yaml) · [Integration interfaces](src/app/core/integration.ts)
 
 The mock store consolidates the state of the feature services. Authentication uses an RxJS observable and the simulated event feed uses a 22-second interval. Edits use synchronous browser transactions. The mock data, permissions and audit chain are inspectable and editable from developer tools. The chain uses a simulated checksum and only indicates internal consistency. It cannot prove authenticity, detect every truncation or provide immutable retention. Browser storage does not coordinate concurrent transactions. Masks reduce accidental exposure of common numeric and PAN-like strings. They cannot identify arbitrary personal data in free text. Use only the provided synthetic exercise data.
 
